@@ -1,0 +1,124 @@
+"""AI plan generation, human review, editing, approval, and rejection endpoints."""
+
+from fastapi import APIRouter, HTTPException, Request
+
+from ..ai.planner import generate_validated_plan
+from ..ai.provider import AIProviderUnavailableError, AIResponseMalformedError, build_ai_provider
+from ..database import db_session
+from ..models import (
+    PlanGenerateRequest,
+    PlanItemsUpdateRequest,
+    PlanOut,
+    PlanRejectRequest,
+)
+from .. import repository
+
+router = APIRouter(tags=["plans"])
+
+
+def _get_provider(request: Request):
+    override = getattr(request.app.state, "ai_provider_override", None)
+    if override is not None:
+        return override
+    return build_ai_provider(request.app.state.settings)
+
+
+@router.post("/api/founders/{founder_id}/plans/generate", response_model=PlanOut, status_code=201)
+def generate_plan(
+    founder_id: int,
+    payload: PlanGenerateRequest,
+    request: Request,
+) -> PlanOut:
+    """
+    Generate a NEW plan in 'proposed' status.
+    Server-side rule: generated plans are NEVER automatically approved.
+    """
+    with db_session(request.app.state.settings.db_path) as conn:
+        founder = repository.get_founder(conn, founder_id)
+        if not founder:
+            raise HTTPException(status_code=404, detail="Founder not found.")
+        tasks = repository.list_tasks(conn, founder_id)
+
+    available_minutes = payload.available_minutes_override or founder.available_minutes_per_day
+    provider = _get_provider(request)
+
+    try:
+        ai_plan, duration_ms = generate_validated_plan(
+            provider=provider,
+            founder=founder,
+            tasks=tasks,
+            available_minutes=available_minutes,
+            context_note=payload.context_note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except AIProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AIResponseMalformedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    with db_session(request.app.state.settings.db_path) as conn:
+        return repository.create_proposed_plan(
+            conn=conn,
+            founder_id=founder_id,
+            available_minutes=available_minutes,
+            ai_plan=ai_plan,
+            ai_provider=provider.provider_name,
+            ai_model=provider.model_name,
+            generation_duration_ms=duration_ms,
+        )
+
+
+@router.get("/api/founders/{founder_id}/plans", response_model=list[PlanOut])
+def list_plans(founder_id: int, request: Request) -> list[PlanOut]:
+    with db_session(request.app.state.settings.db_path) as conn:
+        if not repository.get_founder(conn, founder_id):
+            raise HTTPException(status_code=404, detail="Founder not found.")
+        return repository.list_plans(conn, founder_id)
+
+
+@router.get("/api/plans/{plan_id}", response_model=PlanOut)
+def get_plan(plan_id: int, request: Request) -> PlanOut:
+    with db_session(request.app.state.settings.db_path) as conn:
+        plan = repository.get_plan(conn, plan_id)
+        if not plan:
+            raise HTTPException(status_code=404, detail="Plan not found.")
+        return plan
+
+
+@router.put("/api/plans/{plan_id}/items", response_model=PlanOut)
+def edit_plan_items(
+    plan_id: int, payload: PlanItemsUpdateRequest, request: Request
+) -> PlanOut:
+    """Allow the founder to edit, reorder, remove, or adjust time on a proposed plan."""
+    with db_session(request.app.state.settings.db_path) as conn:
+        try:
+            return repository.update_proposed_plan_items(conn, plan_id, payload.items)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/plans/{plan_id}/approve", response_model=PlanOut)
+def approve_plan(plan_id: int, request: Request) -> PlanOut:
+    """Explicit human checkpoint: transition a 'proposed' plan to 'approved'."""
+    with db_session(request.app.state.settings.db_path) as conn:
+        try:
+            return repository.approve_plan(conn, plan_id)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/plans/{plan_id}/reject", response_model=PlanOut)
+def reject_plan(plan_id: int, payload: PlanRejectRequest, request: Request) -> PlanOut:
+    """Explicit human checkpoint: transition a 'proposed' plan to 'rejected'."""
+    with db_session(request.app.state.settings.db_path) as conn:
+        try:
+            return repository.reject_plan(conn, plan_id, payload.reason)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
