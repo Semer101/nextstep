@@ -159,3 +159,29 @@
 - **Demo seed:** verified idempotent — second `POST /api/demo/seed` returns the existing workspace with no duplicate records; `POST /api/demo/reset` removes only demo-founder data.
 - **Smoke test:** uvicorn serving `frontend/dist` — `/api/health` 200, seed returns founder JSON, frontend serves 200; approval lifecycle and no-auto-execution rules unchanged.
 - **Browser check:** Command Center and Workflows pages verified rendering demo data, pending approvals, and plan-review controls.
+
+---
+
+## Competition Submission Package (Phase 4 Update)
+
+### 16. Submission Audit & Documentation
+- Created [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) — requirement-by-requirement audit (Devpost page, demo video, judge access, repo, architecture diagram, disclosures, time-saved report, human judgment, responsible AI, dev-AI disclosure) with status and remaining actions.
+- Created [DEVPOST_PROJECT_DESCRIPTION.md](DEVPOST_PROJECT_DESCRIPTION.md) — paste-ready project page (problem, solution, agent/workflow design, human-in-the-loop, stack, responsible AI).
+- Created [JUDGE_SETUP_GUIDE.md](JUDGE_SETUP_GUIDE.md) — free judge paths: hosted Render URL and local Python+Node+Ollama setup, plus a "works without AI" section and troubleshooting table.
+- Created [DEMO_VIDEO_SCRIPT.md](DEMO_VIDEO_SCRIPT.md) — 2:50 timestamped script (problem → seed → command center → live plan generation → plan review/edit → approve checkpoint → executed workflows → close) with no-AI fallback.
+
+### 17. Disclosure & Reporting Docs Rewritten (verified against code)
+- Rewrote [AI_DISCLOSURE.md](AI_DISCLOSURE.md) — runtime providers (Ollama `qwen2.5:3b` open-weight default; optional OpenAI-compatible), all three assistants, model calls per workflow (1–2 per invocation, ~3–6 per session), token figures explicitly labeled **estimates** (token usage is not measured in code), dev-time tools (Antigravity Gemini 4 Hydrogen, Devin SWE-2 Flash), limitations.
+- Rewrote [TIME_SAVED_REPORT.md](TIME_SAVED_REPORT.md) — concrete task (daily plan building), manual-vs-assisted methodology, measured-vs-estimated table, seeded demo sessions (1,500s vs 480s → 1,020s/68%) labeled as demo records.
+- Rewrote [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) — proposal/decision matrix, server-side enforcement details, failure modes, data/privacy limits (no auth — MVP), bias & failure cases.
+- Rewrote [ARCHITECTURE.md](ARCHITECTURE.md) — accurate Mermaid diagram (SPA, FastAPI routers, approval guards, SharedAIService, 3 assistants, execution layer, provider abstraction, optional n8n) and full 10-table data model.
+
+### 18. Fixes & Housekeeping
+- Fixed duplicate `NEXTSTEP_AI_PROVIDER` key in [backend/.env.example](backend/.env.example) that would have overridden the Ollama default with an empty-key `openai_compatible` config.
+- Updated [AUTOMATED_TEST_REPORT.md](AUTOMATED_TEST_REPORT.md) — current counts: 63 backend tests (91% coverage), 12 frontend tests.
+- Updated [README.md](README.md) documentation index with submission docs.
+
+### Verification Status (Phase 4)
+
+- **Backend tests:** 63 passed, coverage 91% (`pytest backend/tests --cov=backend/app`).
+- **Claims audit:** human checkpoint, provider abstraction, assistant behavior, demo seed contents, and time-saved computation all verified against source; no fabricated metrics — token counts labeled estimates, seeded savings labeled demo.

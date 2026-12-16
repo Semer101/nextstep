@@ -1,6 +1,6 @@
 # Automated Test Report — NextStep
 
-**Date:** 2026-12-17  
+**Date:** 2026-12-17 (updated post-Phase 3)  
 **Environment:** Windows, Python 3.13.7, Node v22.20.0, npm 11.11.0
 
 ---
@@ -17,11 +17,11 @@
 
 **Command:** `backend\.venv\Scripts\pytest.exe backend\tests -v --cov=backend/app --cov-report=term-missing`
 
-- **Collected:** 59 tests
-- **Passed:** 59
+- **Collected:** 63 tests
+- **Passed:** 63
 - **Failed:** 0
 - **Skipped:** 0
-- **Overall Backend Coverage:** **94%** (`1161` statements, `70` missed)
+- **Overall Backend Coverage:** **91%** (`1282` statements, `113` missed)
 
 ### Backend Test Modules
 
@@ -42,6 +42,7 @@
 | `backend/tests/test_api_validation.py` | Malformed JSON, 405 method errors, no secret/DB path leaks | Real FastAPI + SQLite |
 | `backend/tests/test_database.py` | Schema tables, foreign-key cascade delete, transaction rollback | Real SQLite |
 | `backend/tests/test_founder_os.py` | Integrated Founder OS workflow verification | Mocked AI Provider + Real FastAPI/SQLite |
+| `backend/tests/test_demo_seed.py` | Demo seed idempotency, demo-scoped reset isolation | Real FastAPI + SQLite |
 
 ---
 
@@ -50,7 +51,7 @@
 **Command:** `cd frontend; npm test`
 
 - **Test Files:** 3 passed (`apiClient.test.ts`, `components.test.tsx`, `pages.test.tsx`)
-- **Tests Collected / Passed:** 11 / 11
+- **Tests Collected / Passed:** 12 / 12
 - **Failed:** 0
 - **Skipped:** 0
 - **Type:** Component & API client tests with mocked `fetch` and mocked callbacks.

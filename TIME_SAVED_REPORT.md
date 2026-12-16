@@ -1,26 +1,59 @@
 # Time-Saved Report — NextStep
 
-## Measurement Methodology
+## The task NextStep accelerates
 
-NextStep tracks planning duration honestly without fabricating time-saving statistics:
+**Building a realistic daily action plan from a founder's task list.**
 
-- **Manual Baseline (`manual_baseline`):** Time (in seconds) a founder spends manually reviewing tasks, checking dependencies, and building a daily schedule without NextStep.
-- **NextStep Assisted (`nextstep_assisted`):** Time (in seconds) from generating an AI proposal to completing human review and clicking **Approve**.
-- **Calculation:**
-  $$\text{Time Saved (s)} = \overline{T}_{\text{manual}} - \overline{T}_{\text{assisted}}$$
-  $$\text{Time Saved (\%)} = \frac{\overline{T}_{\text{manual}} - \overline{T}_{\text{assisted}}}{\overline{T}_{\text{manual}}} \times 100$$
+Before NextStep, a founder with ~12 active tasks must manually:
 
-## Estimates vs. Measured Results
+1. Re-read every task (titles, descriptions, deadlines, estimates, importance, urgency, dependencies).
+2. Check which tasks are blocked or depend on unfinished work.
+3. Decide what fits inside today's available minutes (e.g. 120 min).
+4. Order the survivors and allocate time to each.
+5. Write down the reasoning so they can defend the choices later.
+
+With NextStep, the founder opens **AI Assistants → Planning**, optionally adds a context note, clicks **Generate plan**, then reviews the proposal — checking explanations, assumptions, and blockers — edits or reorders if needed, and clicks **Approve**.
+
+## Measurement methodology
+
+NextStep records two kinds of planning sessions in `planning_sessions`:
+
+| Mode | What it measures |
+| --- | --- |
+| `manual_baseline` | Seconds the founder spent doing the manual process above **without** NextStep (self-timed, e.g. stopwatch or phone timer) |
+| `nextstep_assisted` | Seconds from clicking **Generate plan** through reviewing, editing, and approving the proposal |
+
+The backend computes (`repository.get_time_saved_summary`):
+
+$$\text{Time Saved (s)} = \overline{T}_{\text{manual}} - \overline{T}_{\text{assisted}}$$
+$$\text{Time Saved (\%)} = \frac{\overline{T}_{\text{manual}} - \overline{T}_{\text{assisted}}}{\overline{T}_{\text{manual}}} \times 100$$
+
+Only **recorded** sessions count. The UI displays `"Pending data"` / an explanatory note until at least one session of each mode exists — no baseline is ever fabricated or pre-populated.
+
+## What is measured vs. estimated
 
 | Metric | Source | Status |
 | --- | --- | --- |
-| Manual baseline planning time | User-logged stopwatch session via **Progress & Report** | **Measured** (when logged by founder) |
-| NextStep-assisted planning + review time | User-logged session via **Progress & Report** | **Measured** (when logged by founder) |
-| AI generation latency (`generation_duration_ms`) | Recorded automatically by backend per plan | **Measured** |
-| Pre-populated default savings | None | **Not used** — NextStep displays `"Pending data"` until both baseline and assisted sessions are recorded. |
+| Manual baseline planning time | Founder-logged `manual_baseline` sessions | **Measured** (self-reported stopwatch) |
+| Assisted planning + review time | Founder-logged `nextstep_assisted` sessions | **Measured** (self-reported stopwatch) |
+| AI generation latency | `generation_duration_ms` recorded per plan in `plans` | **Measured** |
+| Time saved | Computed from the two averages above | **Derived** — only as good as the logged inputs |
+| "X minutes saved per week" projections | None | **Not claimed** — no extrapolation is shown |
 
-## How to Record a Comparison
+## Demo workspace numbers (seeded, labeled as demo)
 
-1. Time yourself manually prioritizing the 6 demo tasks on paper/notes, then log the duration under **Manual Planning Baseline** in **Progress & Report**.
-2. Time yourself generating, reviewing, editing, and approving the plan in NextStep, then log the duration under **NextStep Assisted + Review**.
-3. NextStep computes the exact difference and percentage saved from your recorded sessions.
+The Atelier Nord demo seeds two **measured** session records so judges can see the computation working end-to-end:
+
+| Session | Duration | Notes |
+| --- | --- | --- |
+| Manual baseline | 1,500 s (25 min) | "manual prioritization of the week's tasks with a notebook" |
+| NextStep-assisted | 480 s (8 min) | "generated plan reviewed and adjusted in NextStep" |
+| **Computed saving** | **1,020 s (~17 min), 68%** | Derived by `get_time_saved_summary` |
+
+These are **seeded demo records**, not results from a real user study. They demonstrate the measurement pipeline; real savings depend on the founder's own logged sessions.
+
+## How a judge/founder can verify
+
+1. Seed the demo: sidebar → **Load Atelier Nord demo**.
+2. Open **Progress & Time Saved** — the computed saving appears with the methodology note.
+3. Record your own comparison: time a manual prioritization pass (`manual_baseline`), then time generate→review→approve in NextStep (`nextstep_assisted`). The summary updates from your real sessions.

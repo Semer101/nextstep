@@ -99,3 +99,8 @@ curl -X POST http://127.0.0.1:8000/api/demo/seed
 - [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) — Safeguards, explainability, and limitations
 - [TIME_SAVED_REPORT.md](TIME_SAVED_REPORT.md) — Baseline vs. NextStep-assisted measurement methodology
 - [UPDATES.md](UPDATES.md) — Complete log of project updates
+- [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) — Competition requirements audit
+- [DEVPOST_PROJECT_DESCRIPTION.md](DEVPOST_PROJECT_DESCRIPTION.md) — Paste-ready Devpost project page
+- [JUDGE_SETUP_GUIDE.md](JUDGE_SETUP_GUIDE.md) — Free judge setup (hosted + local paths)
+- [DEMO_VIDEO_SCRIPT.md](DEMO_VIDEO_SCRIPT.md) — 3-minute demo video script
+- [AUTOMATED_TEST_REPORT.md](AUTOMATED_TEST_REPORT.md) / [TESTING.md](TESTING.md) — Test results and how to run them
