@@ -39,14 +39,14 @@ test.describe("NextStep Critical Founder Journeys", () => {
     await expect(page.getByText("Discovery Call #1")).toBeVisible();
 
     // 4. Progress Overview
-    await page.getByRole("button", { name: /Progress & Report/i }).click();
-    await expect(page.getByText(/Remaining Tasks/i)).toBeVisible();
+    await page.getByRole("button", { name: /Progress & Time Saved/i }).click();
+    await expect(page.getByText(/Remaining/i)).toBeVisible();
   });
 
   test("AI planning, plan review & approval, and workflow proposal approval", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /Load Clothing Brand Demo/i }).first().click();
-    await expect(page.getByText(/Command Center — Atelier Nord/i)).toBeVisible();
+    await page.getByRole("button", { name: /Load Atelier Nord demo/i }).first().click();
+    await expect(page.getByText(/Atelier Nord/i)).toBeVisible();
 
     // Deterministic AI plan generation endpoint mock for E2E without requiring Ollama
     await page.route("**/api/founders/*/plans/generate", async (route) => {

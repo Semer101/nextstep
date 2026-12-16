@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Save, Trash2, X } from "lucide-react";
 import type { Founder, NavPage, Plan, PlanItem } from "../types";
 import { PlanStatusBadge } from "../components/StatusBadge";
+import { Button, Card, EmptyState, Meta, Tag } from "../components/ui";
 
 interface PlanReviewPageProps {
   founder: Founder | null;
@@ -42,9 +43,10 @@ export function PlanReviewPage({
 
   if (!founder) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Create or select a founder profile first.
-      </div>
+      <EmptyState
+        title="No workspace selected"
+        description="Create or select a founder profile first."
+      />
     );
   }
 
@@ -62,22 +64,23 @@ export function PlanReviewPage({
     setDraftItems(copy.map((item, idx) => ({ ...item, suggested_order: idx + 1 })));
   }
 
+  function payload() {
+    return draftItems.map((item, idx) => ({
+      task_id: item.task_id,
+      suggested_order: idx + 1,
+      allocated_minutes: item.allocated_minutes,
+      explanation: item.explanation,
+      is_deferred: item.is_deferred,
+    }));
+  }
+
   async function handleSaveEdits() {
     if (!proposedPlan) return;
     setBusy(true);
     setFeedback(null);
     setError(null);
     try {
-      await onSaveEdits(
-        proposedPlan.id,
-        draftItems.map((item, idx) => ({
-          task_id: item.task_id,
-          suggested_order: idx + 1,
-          allocated_minutes: item.allocated_minutes,
-          explanation: item.explanation,
-          is_deferred: item.is_deferred,
-        }))
-      );
+      await onSaveEdits(proposedPlan.id, payload());
       setFeedback("Draft edits saved. Review and click Approve when ready.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save edits.");
@@ -92,16 +95,7 @@ export function PlanReviewPage({
     setFeedback(null);
     setError(null);
     try {
-      await onSaveEdits(
-        proposedPlan.id,
-        draftItems.map((item, idx) => ({
-          task_id: item.task_id,
-          suggested_order: idx + 1,
-          allocated_minutes: item.allocated_minutes,
-          explanation: item.explanation,
-          is_deferred: item.is_deferred,
-        }))
-      );
+      await onSaveEdits(proposedPlan.id, payload());
       await onApprove(proposedPlan.id);
       setFeedback("Plan explicitly approved! Moving to today's execution.");
     } catch (err) {
@@ -130,102 +124,106 @@ export function PlanReviewPage({
   const totalScheduled = draftItems
     .filter((i) => !i.is_deferred)
     .reduce((sum, i) => sum + Number(i.allocated_minutes || 0), 0);
+  const overBudget =
+    !!proposedPlan && totalScheduled > proposedPlan.available_minutes_snapshot;
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900">Plan Review & Approval</h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Human checkpoint: edit priorities, adjust time allocations, or remove tasks before
-          approving.
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ash">
+          Human checkpoint
+        </p>
+        <h2 className="ns-display mt-1 text-3xl">Plan review & approval</h2>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-smoke">
+          AI plans are proposals, not decisions. Edit priorities, adjust time allocations, or
+          remove tasks before approving.
         </p>
       </div>
 
       {feedback && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="rounded-card border border-stone bg-taupe px-4 py-3 text-sm text-graphite">
           {feedback}
         </div>
       )}
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div className="rounded-card border border-stone bg-eggshell px-4 py-3 text-sm text-graphite">
           {error}
         </div>
       )}
 
       {proposedPlan ? (
-        <div className="rounded-xl border border-amber-300 bg-white p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <Card className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone pb-4">
             <div className="flex items-center gap-2.5">
-              <h3 className="text-lg font-semibold text-slate-900">
-                Proposed Plan #{proposedPlan.id}
-              </h3>
+              <h3 className="text-lg font-light text-ink">Proposed Plan #{proposedPlan.id}</h3>
               <PlanStatusBadge status={proposedPlan.status} />
+              <Tag>AI proposal</Tag>
             </div>
-            <div className="text-sm font-medium text-slate-700">
+            <div className="text-sm text-graphite">
               Scheduled:{" "}
-              <span
-                className={
-                  totalScheduled > proposedPlan.available_minutes_snapshot
-                    ? "text-rose-600 font-bold"
-                    : "text-emerald-700 font-bold"
-                }
-              >
+              <span className={`font-mono ${overBudget ? "text-graphite line-through" : "text-ink"}`}>
                 {totalScheduled} min
               </span>{" "}
-              / {proposedPlan.available_minutes_snapshot} min available
+              <span className="text-smoke">/ {proposedPlan.available_minutes_snapshot} min available</span>
             </div>
           </div>
+
+          {proposedPlan.summary && (
+            <p className="text-sm leading-relaxed text-graphite">{proposedPlan.summary}</p>
+          )}
 
           <div className="space-y-3">
             {draftItems.map((item, idx) => (
               <div
                 key={item.task_id}
-                className="rounded-lg border border-slate-200 p-4 space-y-3 bg-slate-50/50"
+                className="space-y-3 rounded-input border border-stone bg-eggshell p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full border border-stone bg-taupe font-mono text-[11px] text-graphite">
                       {idx + 1}
                     </span>
-                    <span className="font-semibold text-slate-900">{item.task_title}</span>
+                    <span className="text-sm font-medium text-ink">{item.task_title}</span>
+                    {item.is_deferred && <Tag>deferred</Tag>}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="tertiary"
                       onClick={() => moveItem(idx, -1)}
                       disabled={idx === 0}
-                      className="rounded border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                      title="Move up"
+                      className="!h-8 !w-8 !rounded-full !p-0"
+                      aria-label="Move up"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="tertiary"
                       onClick={() => moveItem(idx, 1)}
                       disabled={idx === draftItems.length - 1}
-                      className="rounded border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                      title="Move down"
+                      className="!h-8 !w-8 !rounded-full !p-0"
+                      aria-label="Move down"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="tertiary"
                       onClick={() => removeItem(idx)}
                       disabled={draftItems.length <= 1}
-                      className="rounded border border-slate-300 bg-white p-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-40"
-                      title="Remove from plan"
+                      className="!h-8 !w-8 !rounded-full !p-0"
+                      aria-label="Remove from plan"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-4">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600">
-                      Allocated Minutes
+                    <label className="ns-label" htmlFor={`mins-${item.task_id}`}>
+                      Allocated minutes
                     </label>
                     <input
+                      id={`mins-${item.task_id}`}
                       type="number"
                       min={0}
                       max={960}
@@ -238,14 +236,15 @@ export function PlanReviewPage({
                           )
                         );
                       }}
-                      className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      className="ns-input"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-medium text-slate-600">
-                      Explanation / Note
+                    <label className="ns-label" htmlFor={`exp-${item.task_id}`}>
+                      Explanation / note
                     </label>
                     <input
+                      id={`exp-${item.task_id}`}
                       value={item.explanation}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -253,10 +252,10 @@ export function PlanReviewPage({
                           prev.map((it, i) => (i === idx ? { ...it, explanation: val } : it))
                         );
                       }}
-                      className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      className="ns-input"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-medium text-slate-700 pt-4">
+                  <label className="flex items-center gap-2 pb-2 text-xs font-medium text-graphite">
                     <input
                       type="checkbox"
                       checked={item.is_deferred}
@@ -274,6 +273,7 @@ export function PlanReviewPage({
                           )
                         );
                       }}
+                      className="h-3.5 w-3.5 accent-ink"
                     />
                     Defer for later
                   </label>
@@ -282,84 +282,97 @@ export function PlanReviewPage({
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-200">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSaveEdits}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <Save className="h-3.5 w-3.5" /> Save Draft Edits
-              </button>
-              <button
-                type="button"
-                onClick={handleApprove}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                <Check className="h-4 w-4" /> Approve Plan
-              </button>
+          {(proposedPlan.assumptions.length > 0 ||
+            proposedPlan.clarifications.length > 0 ||
+            proposedPlan.blockers.length > 0) && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {proposedPlan.assumptions.length > 0 && (
+                <div className="rounded-input border border-stone bg-taupe p-3">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                    Assumptions
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-graphite">
+                    {proposedPlan.assumptions.map((a, i) => (
+                      <li key={i}>{a}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {proposedPlan.clarifications.length > 0 && (
+                <div className="rounded-input border border-stone bg-taupe p-3">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                    Needs your input
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-graphite">
+                    {proposedPlan.clarifications.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {proposedPlan.blockers.length > 0 && (
+                <div className="rounded-input border border-stone bg-eggshell p-3">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                    Blockers
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-graphite">
+                    {proposedPlan.blockers.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
+          )}
 
+          <div className="flex flex-col gap-4 border-t border-stone pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={handleSaveEdits} disabled={busy}>
+                <Save className="h-3.5 w-3.5" /> Save draft edits
+              </Button>
+              <Button onClick={handleApprove} disabled={busy}>
+                <Check className="h-4 w-4" /> Approve Plan
+              </Button>
+            </div>
             <div className="flex items-center gap-2">
               <input
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="Optional rejection reason..."
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                aria-label="Rejection reason"
+                className="ns-input !w-56"
               />
-              <button
-                type="button"
-                onClick={handleReject}
-                disabled={busy}
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-              >
+              <Button variant="tertiary" onClick={handleReject} disabled={busy}>
                 <X className="h-3.5 w-3.5" /> Reject
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </Card>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 flex items-center justify-between">
-          <p className="text-sm text-slate-600">
-            No proposed plan is currently awaiting review.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate("assistants")}
-            className="rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-700"
-          >
-            Go to AI Assistants
-          </button>
-        </div>
+        <Card className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <p className="text-sm text-smoke">No proposed plan is currently awaiting review.</p>
+          <Button onClick={() => onNavigate("assistants")}>Go to AI Assistants</Button>
+        </Card>
       )}
 
       {/* Plan History */}
       {plans.length > 0 && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Plan History</h3>
-          <div className="space-y-2">
+        <Card>
+          <h3 className="text-base font-medium text-ink">Plan history</h3>
+          <ul className="mt-4 divide-y divide-stone/70">
             {plans.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-4 py-3 text-sm"
-              >
-                <div>
-                  <span className="font-semibold text-slate-900">Plan #{p.id}</span>
-                  <span className="mx-2 text-slate-300">|</span>
-                  <span className="text-xs text-slate-600">
-                    {p.total_estimated_minutes} min scheduled
-                  </span>
-                  {p.rejection_reason && (
-                    <span className="ml-2 text-xs text-rose-600">({p.rejection_reason})</span>
-                  )}
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-sm font-medium text-ink">Plan #{p.id}</span>
+                  <Meta>{p.total_estimated_minutes} min scheduled</Meta>
+                  <Meta>{(p.reviewed_at ?? p.created_at).slice(0, 10)}</Meta>
+                  {p.rejection_reason && <Meta>Reason: {p.rejection_reason}</Meta>}
                 </div>
                 <PlanStatusBadge status={p.status} />
-              </div>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </Card>
       )}
     </div>
   );

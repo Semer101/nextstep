@@ -54,6 +54,8 @@ export const api = {
     request<Founder>(`/api/founders/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
 
   seedDemo: () => request<Founder>("/api/demo/seed", { method: "POST" }),
+  resetDemo: () =>
+    request<{ status: string }>("/api/demo/reset", { method: "POST" }),
 
   listTasks: (founderId: number) => request<Task[]>(`/api/founders/${founderId}/tasks`),
   createTask: (founderId: number, payload: TaskCreate) =>
@@ -139,6 +141,11 @@ export const api = {
   createKnowledge: (founderId: number, payload: KnowledgeDocCreate) =>
     request<KnowledgeDoc>(`/api/founders/${founderId}/knowledge`, {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateKnowledge: (docId: number, payload: Partial<KnowledgeDocCreate>) =>
+    request<KnowledgeDoc>(`/api/knowledge/${docId}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   deleteKnowledge: (docId: number) =>

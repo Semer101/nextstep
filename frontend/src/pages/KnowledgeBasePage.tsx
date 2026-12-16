@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { BookOpen, FileText, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import type {
   AssistantDraft,
   Founder,
@@ -7,29 +7,36 @@ import type {
   KnowledgeDocCreate,
   KnowledgeDocType,
 } from "../types";
+import { Button, Card, EmptyState, Field, IconButton, Meta, PageHeader, Tag } from "../components/ui";
 
 interface KnowledgeBasePageProps {
   founder: Founder | null;
   docs: KnowledgeDoc[];
   drafts: AssistantDraft[];
   onCreateDoc: (payload: KnowledgeDocCreate) => Promise<void>;
+  onUpdateDoc: (docId: number, payload: Partial<KnowledgeDocCreate>) => Promise<void>;
   onDeleteDoc: (docId: number) => Promise<void>;
 }
 
 const DOC_TYPES: Array<{ value: KnowledgeDocType; label: string }> = [
-  { value: "business_info", label: "Business Info" },
+  { value: "business_info", label: "Business info" },
   { value: "note", label: "Note" },
   { value: "research", label: "Research" },
-  { value: "customer_discovery", label: "Customer Discovery" },
+  { value: "customer_discovery", label: "Customer discovery" },
   { value: "decision", label: "Decision" },
   { value: "assumption", label: "Assumption" },
 ];
+
+const TYPE_LABEL: Record<KnowledgeDocType, string> = Object.fromEntries(
+  DOC_TYPES.map((t) => [t.value, t.label])
+) as Record<KnowledgeDocType, string>;
 
 export function KnowledgeBasePage({
   founder,
   docs,
   drafts,
   onCreateDoc,
+  onUpdateDoc,
   onDeleteDoc,
 }: KnowledgeBasePageProps) {
   const [title, setTitle] = useState("");
@@ -39,15 +46,28 @@ export function KnowledgeBasePage({
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState<KnowledgeDocCreate | null>(null);
+
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
   if (!founder) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Create or select a founder profile first.
-      </div>
+      <EmptyState
+        title="No workspace selected"
+        description="Create or select a founder profile first."
+      />
     );
+  }
+
+  function resetForm() {
+    setTitle("");
+    setDocType("note");
+    setContent("");
+    setSourceUrl("");
+    setTags("");
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -62,10 +82,32 @@ export function KnowledgeBasePage({
         retrieved_at: null,
         tags,
       });
-      setTitle("");
-      setContent("");
-      setSourceUrl("");
-      setTags("");
+      resetForm();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startEdit(doc: KnowledgeDoc) {
+    setEditingId(doc.id);
+    setEditForm({
+      title: doc.title,
+      doc_type: doc.doc_type,
+      content: doc.content,
+      source_url: doc.source_url,
+      retrieved_at: doc.retrieved_at,
+      tags: doc.tags,
+    });
+  }
+
+  async function handleSaveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editForm || editingId === null) return;
+    setSaving(true);
+    try {
+      await onUpdateDoc(editingId, editForm);
+      setEditingId(null);
+      setEditForm(null);
     } finally {
       setSaving(false);
     }
@@ -82,96 +124,102 @@ export function KnowledgeBasePage({
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Knowledge Base & Drafts</h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Store business context, customer discovery notes, research, decisions, and assumptions in
-          one searchable local workspace.
-        </p>
-      </div>
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Knowledge Base"
+        description="Business context, customer discovery notes, research, decisions, and assumptions — one searchable local workspace. Clearly separate what you know from what is assumed."
+      />
 
       {/* Add Document Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
-      >
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          <BookOpen className="h-4 w-4 text-brand-600" /> Add Knowledge Record
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2">
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Title (e.g. Customer Interview #4 — Fabric Preferences)"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
+      <Card>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-graphite" strokeWidth={1.75} />
+            <h3 className="text-base font-medium text-ink">Add knowledge record</h3>
           </div>
-          <select
-            value={docType}
-            onChange={(e) => setDocType(e.target.value as KnowledgeDocType)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            {DOC_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <Field label="Title">
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Title (e.g. Customer Interview #4 — Fabric Preferences)"
+                  className="ns-input"
+                />
+              </Field>
+            </div>
+            <Field label="Type">
+              <select
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as KnowledgeDocType)}
+                className="ns-input"
+              >
+                {DOC_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
 
-        <textarea
-          required
-          rows={3}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Content, observations, or decision rationale..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
+          <Field label="Content">
+            <textarea
+              required
+              rows={3}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Content, observations, or decision rationale..."
+              className="ns-input"
+            />
+          </Field>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-            placeholder="Source URL (optional)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            placeholder="Tags (comma-separated, e.g. discovery,pricing)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Source URL (optional)">
+              <input
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="https://..."
+                className="ns-input"
+              />
+            </Field>
+            <Field label="Tags (comma-separated)">
+              <input
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="e.g. discovery, pricing"
+                className="ns-input"
+              />
+            </Field>
+          </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-        >
-          <Plus className="h-4 w-4" /> {saving ? "Saving..." : "Save to Knowledge Base"}
-        </button>
-      </form>
+          <Button type="submit" disabled={saving}>
+            <Plus className="h-4 w-4" /> {saving ? "Saving…" : "Save to knowledge base"}
+          </Button>
+        </form>
+      </Card>
 
       {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-ash" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search knowledge base..."
-            className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm"
+            aria-label="Search knowledge base"
+            className="ns-input !pl-9"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          aria-label="Filter by document type"
+          className="ns-input sm:w-52"
         >
-          <option value="all">All Types</option>
+          <option value="all">All types</option>
           {DOC_TYPES.map((t) => (
             <option key={t.value} value={t.value}>
               {t.label}
@@ -181,50 +229,131 @@ export function KnowledgeBasePage({
       </div>
 
       {/* Knowledge List */}
-      <div className="space-y-3">
-        {filteredDocs.map((doc) => (
-          <div key={doc.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 uppercase">
-                  {doc.doc_type.replace("_", " ")}
-                </span>
-                <h4 className="font-semibold text-slate-900 mt-1">{doc.title}</h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => onDeleteDoc(doc.id)}
-                className="rounded p-1.5 text-rose-600 hover:bg-rose-50"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+      {filteredDocs.length === 0 ? (
+        <EmptyState title="No documents match" description="Adjust your search or add a record above." />
+      ) : (
+        <div className="space-y-3">
+          {filteredDocs.map((doc) => (
+            <div key={doc.id} className="ns-card-flat p-5">
+              {editingId === doc.id && editForm ? (
+                <form onSubmit={handleSaveEdit} className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <input
+                      required
+                      value={editForm.title}
+                      onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                      className="ns-input sm:col-span-2"
+                      aria-label="Document title"
+                    />
+                    <select
+                      value={editForm.doc_type}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, doc_type: e.target.value as KnowledgeDocType })
+                      }
+                      className="ns-input"
+                      aria-label="Document type"
+                    >
+                      {DOC_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <textarea
+                    required
+                    rows={4}
+                    value={editForm.content}
+                    onChange={(e) => setEditForm({ ...editForm, content: e.target.value })}
+                    className="ns-input"
+                    aria-label="Document content"
+                  />
+                  <div className="flex gap-2">
+                    <Button type="submit" disabled={saving} className="!px-3 !py-1.5 text-xs">
+                      Save changes
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      onClick={() => {
+                        setEditingId(null);
+                        setEditForm(null);
+                      }}
+                      className="!px-3 !py-1.5 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Tag>{TYPE_LABEL[doc.doc_type] ?? doc.doc_type}</Tag>
+                        <Meta>{doc.created_at.slice(0, 10)}</Meta>
+                      </div>
+                      <h4 className="mt-2 text-[15px] font-medium text-ink">{doc.title}</h4>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <IconButton label="Edit document" onClick={() => startEdit(doc)}>
+                        <Pencil className="h-4 w-4" />
+                      </IconButton>
+                      <IconButton label="Delete document" onClick={() => onDeleteDoc(doc.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </IconButton>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)}
+                    className="mt-2 block w-full text-left"
+                    aria-expanded={expandedId === doc.id}
+                  >
+                    <p
+                      className={`whitespace-pre-wrap text-sm leading-relaxed text-smoke ${
+                        expandedId === doc.id ? "" : "line-clamp-3"
+                      }`}
+                    >
+                      {doc.content}
+                    </p>
+                    {doc.content.length > 240 && (
+                      <span className="mt-1 inline-block text-xs font-medium text-graphite underline-offset-4 hover:underline">
+                        {expandedId === doc.id ? "Show less" : "Read more"}
+                      </span>
+                    )}
+                  </button>
+                  {(doc.source_url || doc.tags) && (
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-stone/70 pt-3">
+                      {doc.source_url && (
+                        <Meta className="truncate">Source: {doc.source_url}</Meta>
+                      )}
+                      {doc.tags && <Meta>Tags: {doc.tags}</Meta>}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-            <p className="text-sm text-slate-700 whitespace-pre-wrap">{doc.content}</p>
-            {(doc.source_url || doc.tags) && (
-              <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
-                {doc.source_url && <span>Source: {doc.source_url}</span>}
-                {doc.tags && <span>Tags: {doc.tags}</span>}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Approved Drafts */}
       {drafts.length > 0 && (
-        <section className="space-y-3 pt-2">
-          <h3 className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
-            <FileText className="h-4 w-4 text-brand-600" /> Approved Writing Drafts ({drafts.length})
-          </h3>
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-graphite" strokeWidth={1.75} />
+            <h3 className="text-base font-medium text-ink">
+              Approved writing drafts ({drafts.length})
+            </h3>
+          </div>
           {drafts.map((d) => (
-            <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <h4 className="font-semibold text-slate-900">{d.title}</h4>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 uppercase">
-                  {d.status}
-                </span>
+            <div key={d.id} className="ns-card-flat p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[15px] font-medium text-ink">{d.title}</h4>
+                <Tag>{d.status}</Tag>
               </div>
-              <pre className="whitespace-pre-wrap text-xs text-slate-700 font-sans">
+              <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-relaxed text-smoke">
                 {d.content}
               </pre>
             </div>

@@ -1,31 +1,54 @@
 import type { ImportanceLevel, PlanStatus, TaskStatus, UrgencyLevel } from "../types";
 
+/*
+ * Semantic status labels use text + restrained neutral styling.
+ * Status is never communicated by color alone.
+ */
+
+const BASE =
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide";
+
 const TASK_STATUS_STYLES: Record<TaskStatus, string> = {
-  todo: "bg-slate-100 text-slate-700 border-slate-200",
-  in_progress: "bg-blue-50 text-blue-700 border-blue-200",
-  completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  blocked: "bg-rose-50 text-rose-700 border-rose-200",
+  todo: "border-stone bg-eggshell text-smoke",
+  in_progress: "border-stone bg-taupe text-ink",
+  completed: "border-stone bg-taupe text-graphite",
+  blocked: "border-stone bg-eggshell text-graphite",
+};
+
+const TASK_STATUS_DOT: Record<TaskStatus, string> = {
+  todo: "bg-ash",
+  in_progress: "bg-graphite",
+  completed: "bg-ink",
+  blocked: "bg-smoke",
 };
 
 const LEVEL_STYLES: Record<ImportanceLevel | UrgencyLevel, string> = {
-  low: "bg-slate-100 text-slate-600 border-slate-200",
-  medium: "bg-amber-50 text-amber-700 border-amber-200",
-  high: "bg-orange-50 text-orange-700 border-orange-200",
-  critical: "bg-rose-50 text-rose-700 border-rose-200",
+  low: "border-stone bg-eggshell text-smoke",
+  medium: "border-stone bg-eggshell text-graphite",
+  high: "border-stone bg-taupe text-ink",
+  critical: "border-stone bg-taupe text-ink",
 };
 
 const PLAN_STATUS_STYLES: Record<PlanStatus, string> = {
-  proposed: "bg-amber-50 text-amber-800 border-amber-300",
-  approved: "bg-emerald-50 text-emerald-800 border-emerald-300",
-  rejected: "bg-rose-50 text-rose-800 border-rose-300",
-  superseded: "bg-slate-100 text-slate-600 border-slate-200",
+  proposed: "border-stone bg-taupe text-ink",
+  approved: "border-stone bg-eggshell text-graphite",
+  rejected: "border-stone bg-eggshell text-smoke line-through decoration-ash",
+  superseded: "border-stone bg-eggshell text-ash",
+};
+
+const WORKFLOW_STATUS_STYLES: Record<string, string> = {
+  PENDING: "border-stone bg-eggshell text-smoke",
+  PROPOSED: "border-stone bg-taupe text-ink",
+  APPROVED: "border-stone bg-eggshell text-graphite",
+  REJECTED: "border-stone bg-eggshell text-smoke",
+  EXECUTED: "border-stone bg-taupe text-graphite",
+  FAILED: "border-stone bg-eggshell text-graphite",
 };
 
 export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${TASK_STATUS_STYLES[status]}`}
-    >
+    <span className={`${BASE} ${TASK_STATUS_STYLES[status]}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${TASK_STATUS_DOT[status]}`} aria-hidden />
       {status.replace("_", " ")}
     </span>
   );
@@ -39,9 +62,7 @@ export function LevelBadge({
   level: ImportanceLevel | UrgencyLevel;
 }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium capitalize ${LEVEL_STYLES[level]}`}
-    >
+    <span className={`${BASE} ${LEVEL_STYLES[level]}`}>
       {label}: {level}
     </span>
   );
@@ -49,9 +70,16 @@ export function LevelBadge({
 
 export function PlanStatusBadge({ status }: { status: PlanStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${PLAN_STATUS_STYLES[status]}`}
-    >
+    <span className={`${BASE} uppercase tracking-widest ${PLAN_STATUS_STYLES[status]}`}>
+      {status}
+    </span>
+  );
+}
+
+export function WorkflowStatusBadge({ status }: { status: string }) {
+  const style = WORKFLOW_STATUS_STYLES[status] ?? WORKFLOW_STATUS_STYLES.PENDING;
+  return (
+    <span className={`${BASE} font-mono text-[10px] uppercase tracking-widest ${style}`}>
       {status}
     </span>
   );

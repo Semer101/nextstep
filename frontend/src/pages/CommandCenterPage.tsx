@@ -1,6 +1,7 @@
-import { AlertCircle, ArrowRight, Bot, CheckCircle2, Clock, Target } from "lucide-react";
+import { ArrowRight, Clock, Compass, Sparkles } from "lucide-react";
 import type { Founder, Goal, NavPage, Plan, Task, WorkflowExecution } from "../types";
-import { PlanStatusBadge, TaskStatusBadge } from "../components/StatusBadge";
+import { PlanStatusBadge, TaskStatusBadge, WorkflowStatusBadge } from "../components/StatusBadge";
+import { Button, Card, EmptyState, Meta, ProgressBar, SectionTitle, Tag } from "../components/ui";
 
 interface CommandCenterPageProps {
   founder: Founder | null;
@@ -10,6 +11,13 @@ interface CommandCenterPageProps {
   executions: WorkflowExecution[];
   onNavigate: (page: NavPage) => void;
   onSeedDemo: () => void;
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
 export function CommandCenterPage({
@@ -23,28 +31,19 @@ export function CommandCenterPage({
 }: CommandCenterPageProps) {
   if (!founder) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center max-w-xl mx-auto mt-8">
-        <h2 className="text-2xl font-bold text-slate-900">Welcome to NextStep</h2>
-        <p className="mt-2 text-slate-600">
-          Know what matters. Decide what&apos;s next. Create a founder profile or load the
-          fictional online clothing brand demo to explore the Founder OS.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate("setup")}
-            className="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            Create Founder Profile
-          </button>
-          <button
-            type="button"
-            onClick={onSeedDemo}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Load Clothing Brand Demo
-          </button>
-        </div>
+      <div className="mx-auto mt-10 max-w-xl">
+        <EmptyState
+          title="Welcome to NextStep"
+          description="Know what matters. Decide what's next. Create a founder profile or load the fictional Atelier Nord demo workspace to explore the Founder OS."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => onNavigate("setup")}>Create Founder Profile</Button>
+              <Button variant="secondary" onClick={onSeedDemo}>
+                Load Atelier Nord Demo
+              </Button>
+            </div>
+          }
+        />
       </div>
     );
   }
@@ -55,248 +54,348 @@ export function CommandCenterPage({
   const pendingApprovals = proposedPlans.length + proposedExecutions.length;
 
   const completedTasks = tasks.filter((t) => t.status === "completed").length;
-  const attentionTasks = tasks.filter(
-    (t) =>
-      t.status !== "completed" &&
-      (t.status === "blocked" || t.importance === "critical" || t.urgency === "critical")
-  );
+  const inProgressTasks = tasks.filter((t) => t.status === "in_progress").length;
+  const remainingTasks = tasks.filter((t) => t.status === "todo" || t.status === "blocked").length;
+  const activeGoals = goals.filter((g) => g.status === "active");
+  const avgGoalProgress =
+    activeGoals.length > 0
+      ? Math.round(activeGoals.reduce((s, g) => s + g.progress_percent, 0) / activeGoals.length)
+      : 0;
+
+  const attentionTasks = tasks
+    .filter((t) => t.status !== "completed")
+    .sort((a, b) => {
+      const rank = (t: Task) =>
+        (t.status === "blocked" ? 0 : 0) +
+        (t.importance === "critical" ? 0 : t.importance === "high" ? 1 : 2) +
+        (t.urgency === "critical" ? 0 : t.urgency === "high" ? 1 : 2);
+      return rank(a) - rank(b);
+    })
+    .slice(0, 5);
+
+  // Real activity feed: plans + workflow executions with timestamps.
+  const activity = [
+    ...plans.map((p) => ({
+      id: `plan-${p.id}`,
+      at: p.reviewed_at ?? p.created_at,
+      label:
+        p.status === "proposed"
+          ? `Plan #${p.id} proposed`
+          : p.status === "approved"
+          ? `Plan #${p.id} approved`
+          : p.status === "rejected"
+          ? `Plan #${p.id} rejected`
+          : `Plan #${p.id} superseded`,
+    })),
+    ...executions.map((e) => ({
+      id: `exec-${e.id}`,
+      at: e.executed_at ?? e.reviewed_at ?? e.created_at,
+      label: `${e.workflow_name}: ${e.status.toLowerCase()}`,
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 6);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">
-            Command Center — {founder.business_name}
-          </h2>
-          <p className="text-sm text-slate-600 mt-1">{founder.business_description}</p>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm">
-          <Clock className="h-4 w-4 text-brand-600" />
-          <span className="font-semibold text-slate-900">
-            {founder.available_minutes_per_day} min
-          </span>
-          <span className="text-slate-500">available today</span>
-        </div>
-      </header>
-
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Stage</p>
-          <p className="mt-1.5 text-lg font-bold text-brand-700 capitalize">
-            {founder.business_stage.replace("_", " ")}
-          </p>
-          <p className="mt-1 text-xs text-slate-600 line-clamp-2">{founder.main_goal}</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Active Goals
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">
-            {goals.filter((g) => g.status === "active").length}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">{goals.length} total goals</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Progress Summary
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">
-            {completedTasks} / {tasks.length}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">tasks completed</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Pending Approvals
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-700">{pendingApprovals}</p>
-          <p className="mt-1 text-xs text-slate-500">AI proposals awaiting review</p>
-        </div>
+    <div className="space-y-10">
+      {/* Welcome */}
+      <div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ash">
+          {founder.business_name}
+        </p>
+        <h1 className="ns-display mt-2 text-4xl sm:text-5xl">
+          {greeting()}.
+        </h1>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-smoke">
+          Here&apos;s where your business stands today.
+        </p>
       </div>
 
-      {/* Pending AI Recommendations Banner */}
+      {/* Business overview */}
+      <Card flat className="!p-0">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card bg-stone/60 sm:grid-cols-4">
+          {[
+            { label: "Stage", value: founder.business_stage.replace("_", " ") },
+            { label: "Available today", value: `${founder.available_minutes_per_day} min` },
+            { label: "Active goals", value: String(activeGoals.length) },
+            { label: "Tasks done", value: `${completedTasks} / ${tasks.length}` },
+          ].map((item) => (
+            <div key={item.label} className="bg-eggshell px-5 py-4">
+              <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ash">
+                {item.label}
+              </dt>
+              <dd className="mt-1.5 text-lg font-light capitalize text-ink">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="border-t border-stone px-6 py-4">
+          <p className="text-sm text-graphite">
+            <span className="font-medium text-ink">Main goal — </span>
+            {founder.main_goal}
+          </p>
+        </div>
+      </Card>
+
+      {/* Pending approvals */}
       {pendingApprovals > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Card className="flex flex-col gap-4 border-stone bg-taupe sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-amber-700 mt-0.5 flex-shrink-0" />
+            <Compass className="mt-0.5 h-5 w-5 shrink-0 text-graphite" strokeWidth={1.5} />
             <div>
-              <p className="text-sm font-semibold text-amber-900">
-                {pendingApprovals} Pending AI Recommendation{pendingApprovals > 1 ? "s" : ""}
+              <p className="text-sm font-medium text-ink">
+                {pendingApprovals} pending AI recommendation{pendingApprovals > 1 ? "s" : ""}
               </p>
-              <p className="text-xs text-amber-800 mt-0.5">
-                NextStep never executes or approves AI proposals automatically. Review and approve
+              <p className="mt-0.5 text-xs leading-relaxed text-smoke">
+                NextStep never executes or approves AI proposals automatically. Review and decide
                 in Workflows.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("workflows")}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800 flex-shrink-0"
-          >
-            Review Proposals <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
+          <Button variant="secondary" onClick={() => onNavigate("workflows")} className="shrink-0">
+            Review proposals <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Today's Priorities */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">Today&apos;s Priorities</h3>
-            {approvedPlan ? (
-              <PlanStatusBadge status="approved" />
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate("assistants")}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
-              >
-                <Bot className="h-3.5 w-3.5" /> Open Planning Assistant
-              </button>
-            )}
-          </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Today's priorities */}
+        <Card>
+          <SectionTitle
+            action={
+              approvedPlan ? (
+                <PlanStatusBadge status="approved" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate("assistants")}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-graphite underline-offset-4 hover:underline"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Planning Assistant
+                </button>
+              )
+            }
+          >
+            Today&apos;s priorities
+          </SectionTitle>
           {approvedPlan ? (
-            <div className="space-y-2">
+            <ul className="mt-4 space-y-2">
               {approvedPlan.items
                 .filter((i) => !i.is_deferred)
                 .map((item) => (
-                  <div
+                  <li
                     key={item.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
+                    className="flex items-center justify-between gap-3 rounded-input border border-stone bg-eggshell px-4 py-3"
                   >
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {item.suggested_order}. {item.task_title}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">
+                        <span className="mr-1.5 font-mono text-[11px] text-ash">
+                          {item.suggested_order}
+                        </span>
+                        {item.task_title}
                       </p>
-                      <p className="text-xs text-slate-500">{item.allocated_minutes} min</p>
+                      <Meta className="mt-0.5">{item.allocated_minutes} min allocated</Meta>
                     </div>
                     <TaskStatusBadge status={item.task_status} />
-                  </div>
+                  </li>
                 ))}
-            </div>
+            </ul>
           ) : (
-            <p className="text-sm text-slate-500">
-              No approved daily plan yet. Run the Planning Assistant and approve its proposal.
+            <p className="mt-4 text-sm leading-relaxed text-smoke">
+              No approved daily plan yet. Run the Planning Assistant and approve its proposal to
+              see priorities here.
             </p>
           )}
-        </section>
+        </Card>
 
-        {/* Current Goals */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-base font-semibold text-slate-900">
-              <Target className="h-4 w-4 text-brand-600" /> Current Goals
-            </h3>
-            <button
-              type="button"
-              onClick={() => onNavigate("tasks")}
-              className="text-xs font-semibold text-brand-600 hover:text-brand-700"
-            >
-              Manage Goals
-            </button>
-          </div>
-          {goals.length > 0 ? (
-            <div className="space-y-3">
-              {goals.slice(0, 4).map((g) => (
-                <div key={g.id} className="rounded-lg border border-slate-200 p-3 space-y-1.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-900">{g.title}</span>
-                    <span className="text-xs font-semibold text-slate-600">
-                      {g.progress_percent}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className="h-full bg-brand-600 rounded-full"
-                      style={{ width: `${g.progress_percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+        {/* Progress overview */}
+        <Card>
+          <SectionTitle
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate("progress")}
+                className="text-xs font-medium text-graphite underline-offset-4 hover:underline"
+              >
+                Full report
+              </button>
+            }
+          >
+            Progress overview
+          </SectionTitle>
+          <div className="mt-5 space-y-5">
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-sm text-graphite">Tasks completed</span>
+                <span className="font-mono text-xs text-smoke">
+                  {completedTasks} / {tasks.length}
+                </span>
+              </div>
+              <ProgressBar value={tasks.length ? (completedTasks / tasks.length) * 100 : 0} />
             </div>
-          ) : (
-            <p className="text-sm text-slate-500">No goals added yet.</p>
-          )}
-        </section>
-
-        {/* Tasks Requiring Attention */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">Tasks Requiring Attention</h3>
-            <button
-              type="button"
-              onClick={() => onNavigate("tasks")}
-              className="text-xs font-semibold text-brand-600 hover:text-brand-700"
-            >
-              All Tasks
-            </button>
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-sm text-graphite">In progress</span>
+                <span className="font-mono text-xs text-smoke">{inProgressTasks}</span>
+              </div>
+            </div>
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-sm text-graphite">Remaining</span>
+                <span className="font-mono text-xs text-smoke">{remainingTasks}</span>
+              </div>
+            </div>
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-sm text-graphite">Goal progress (avg)</span>
+                <span className="font-mono text-xs text-smoke">{avgGoalProgress}%</span>
+              </div>
+              <ProgressBar value={avgGoalProgress} />
+            </div>
           </div>
+        </Card>
+
+        {/* Needs attention */}
+        <Card>
+          <SectionTitle
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate("tasks")}
+                className="text-xs font-medium text-graphite underline-offset-4 hover:underline"
+              >
+                All tasks
+              </button>
+            }
+          >
+            Needs attention
+          </SectionTitle>
           {attentionTasks.length > 0 ? (
-            <div className="space-y-2">
-              {attentionTasks.slice(0, 4).map((t) => (
-                <div
+            <ul className="mt-4 space-y-2">
+              {attentionTasks.map((t) => (
+                <li
                   key={t.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
-                >
-                  <div>
-                    <p className="font-medium text-slate-900">{t.title}</p>
-                    <p className="text-xs text-slate-500">
-                      Importance: {t.importance} · Urgency: {t.urgency}
-                    </p>
-                  </div>
-                  <TaskStatusBadge status={t.status} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500 flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> No blocked or critical tasks.
-            </p>
-          )}
-        </section>
-
-        {/* Recent AI Activity */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">Recent AI Activity</h3>
-            <button
-              type="button"
-              onClick={() => onNavigate("workflows")}
-              className="text-xs font-semibold text-brand-600 hover:text-brand-700"
-            >
-              Workflow History
-            </button>
-          </div>
-          {executions.length > 0 ? (
-            <div className="space-y-2">
-              {executions.slice(0, 4).map((ex) => (
-                <div
-                  key={ex.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-input border border-stone bg-eggshell px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-900 truncate">{ex.proposed_action}</p>
-                    <p className="text-xs text-slate-500 capitalize">
-                      {ex.assistant_role} assistant · v{ex.proposal_version}
-                    </p>
+                    <p className="truncate text-sm font-medium text-ink">{t.title}</p>
+                    <Meta className="mt-0.5">
+                      {t.importance} importance · {t.urgency} urgency
+                      {t.deadline ? ` · due ${t.deadline}` : ""}
+                    </Meta>
                   </div>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 flex-shrink-0">
-                    {ex.status}
-                  </span>
-                </div>
+                  <TaskStatusBadge status={t.status} />
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className="text-sm text-slate-500">
-              No assistant workflows run yet. Try Planning, Research, or Writing Assistants.
+            <p className="mt-4 text-sm text-smoke">Nothing blocked or critical right now.</p>
+          )}
+        </Card>
+
+        {/* Goals */}
+        <Card>
+          <SectionTitle
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate("tasks")}
+                className="text-xs font-medium text-graphite underline-offset-4 hover:underline"
+              >
+                Manage goals
+              </button>
+            }
+          >
+            Goals
+          </SectionTitle>
+          {goals.length > 0 ? (
+            <ul className="mt-4 space-y-4">
+              {goals.slice(0, 5).map((g) => (
+                <li key={g.id}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium text-ink">{g.title}</span>
+                    <span className="font-mono text-[11px] text-smoke">{g.progress_percent}%</span>
+                  </div>
+                  <ProgressBar value={g.progress_percent} />
+                  {g.target_date && <Meta className="mt-1">Target {g.target_date}</Meta>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-smoke">No goals added yet.</p>
+          )}
+        </Card>
+      </div>
+
+      {/* Recent activity + pending approvals detail */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <SectionTitle>Recent activity</SectionTitle>
+          {activity.length > 0 ? (
+            <ul className="mt-4 divide-y divide-stone/70">
+              {activity.map((a) => (
+                <li key={a.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                  <span className="truncate text-sm text-graphite">{a.label}</span>
+                  <Meta className="shrink-0">{a.at.slice(0, 10)}</Meta>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-smoke">
+              No activity yet. Generate a plan or run an assistant to get started.
             </p>
           )}
-        </section>
+        </Card>
+
+        <Card>
+          <SectionTitle
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate("workflows")}
+                className="text-xs font-medium text-graphite underline-offset-4 hover:underline"
+              >
+                Open workflows
+              </button>
+            }
+          >
+            Awaiting your decision
+          </SectionTitle>
+          {proposedPlans.length + proposedExecutions.length > 0 ? (
+            <ul className="mt-4 space-y-2">
+              {proposedPlans.map((p) => (
+                <li
+                  key={`plan-${p.id}`}
+                  className="flex items-center justify-between gap-3 rounded-input border border-stone bg-eggshell px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">Daily plan #{p.id}</p>
+                    <Meta className="mt-0.5">{p.total_estimated_minutes} min proposed</Meta>
+                  </div>
+                  <PlanStatusBadge status={p.status} />
+                </li>
+              ))}
+              {proposedExecutions.map((e) => (
+                <li
+                  key={`exec-${e.id}`}
+                  className="flex items-center justify-between gap-3 rounded-input border border-stone bg-eggshell px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">{e.workflow_name}</p>
+                    <Meta className="mt-0.5">v{e.proposal_version} · {e.assistant_role}</Meta>
+                  </div>
+                  <WorkflowStatusBadge status={e.status} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 flex items-center gap-2 text-sm text-smoke">
+              <Clock className="h-4 w-4" /> Nothing awaiting review.
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Tag>Human approval required</Tag>
+          </div>
+        </Card>
       </div>
     </div>
   );

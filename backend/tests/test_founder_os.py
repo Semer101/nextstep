@@ -56,9 +56,9 @@ def test_goals_and_knowledge_base_crud_and_search(client):
     founder = client.post("/api/demo/seed").json()
     fid = founder["id"]
 
-    # Demo seeded 2 goals and 2 knowledge docs
+    # Demo seeded 5 goals and multiple knowledge docs
     goals = client.get(f"/api/founders/{fid}/goals").json()
-    assert len(goals) == 2
+    assert len(goals) == 5
 
     new_goal = client.post(
         f"/api/founders/{fid}/goals",
@@ -74,8 +74,8 @@ def test_goals_and_knowledge_base_crud_and_search(client):
 
     # Knowledge Base search
     docs = client.get(f"/api/founders/{fid}/knowledge", params={"q": "organic"}).json()
-    assert len(docs) == 1
-    assert docs[0]["doc_type"] == "customer_discovery"
+    assert len(docs) >= 1
+    assert any(d["doc_type"] == "customer_discovery" for d in docs)
 
     created_doc = client.post(
         f"/api/founders/{fid}/knowledge",
@@ -157,5 +157,5 @@ def test_research_and_writing_assistants_require_versioned_approval(client):
     assert write_done["status"] == "EXECUTED"
 
     drafts = client.get(f"/api/founders/{fid}/drafts").json()
-    assert len(drafts) == 1
-    assert drafts[0]["title"] == "Capsule Drop Launch Checklist"
+    titles = [d["title"] for d in drafts]
+    assert "Capsule Drop Launch Checklist" in titles

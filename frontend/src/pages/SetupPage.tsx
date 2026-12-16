@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { BusinessStage, Founder, FounderCreate } from "../types";
+import { Button, Card, Field, PageHeader, Tag } from "../components/ui";
 
 interface SetupPageProps {
   activeFounder: Founder | null;
@@ -11,7 +12,7 @@ const STAGES: Array<{ value: BusinessStage; label: string }> = [
   { value: "idea", label: "Idea" },
   { value: "validation", label: "Validation" },
   { value: "mvp", label: "MVP" },
-  { value: "early_traction", label: "Early Traction" },
+  { value: "early_traction", label: "Early traction" },
   { value: "growth", label: "Growth" },
 ];
 
@@ -71,137 +72,133 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Founder Setup</h2>
-          <p className="text-sm text-slate-600 mt-1">
-            Keep it concise: just enough context for realistic daily planning.
-          </p>
-        </div>
-        {activeFounder && (
-          <div className="flex rounded-lg border border-slate-300 bg-white p-1 text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setMode("edit")}
-              className={`rounded-md px-3 py-1.5 ${
-                mode === "edit" ? "bg-brand-600 text-white" : "text-slate-600"
-              }`}
-            >
-              Edit Current
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("new")}
-              className={`rounded-md px-3 py-1.5 ${
-                mode === "new" ? "bg-brand-600 text-white" : "text-slate-600"
-              }`}
-            >
-              New Profile
-            </button>
-          </div>
-        )}
-      </div>
+    <div className="max-w-2xl space-y-8">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Founder Setup"
+        description="Keep it concise: just enough context for realistic daily planning."
+        actions={
+          activeFounder ? (
+            <div className="flex rounded-full border border-stone bg-eggshell p-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setMode("edit")}
+                className={`rounded-full px-3 py-1.5 transition-colors ${
+                  mode === "edit" ? "bg-ink text-eggshell" : "text-graphite hover:text-ink"
+                }`}
+              >
+                Edit current
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("new")}
+                className={`rounded-full px-3 py-1.5 transition-colors ${
+                  mode === "new" ? "bg-ink text-eggshell" : "text-graphite hover:text-ink"
+                }`}
+              >
+                New profile
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
 
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-6 space-y-4"
-      >
-        <div>
-          <label className="block text-sm font-medium text-slate-700">
-            Business or Project Name
-          </label>
-          <input
-            required
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="e.g. Atelier Nord"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700">
-            Short Business Description
-          </label>
-          <textarea
-            required
-            rows={2}
-            value={businessDescription}
-            onChange={(e) => setBusinessDescription(e.target.value)}
-            placeholder="What are you building and for whom?"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Current Stage</label>
-            <select
-              value={businessStage}
-              onChange={(e) => setBusinessStage(e.target.value as BusinessStage)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            >
-              {STAGES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700">
-              Available Working Time Today (minutes)
-            </label>
+      <Card>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <Field label="Business or project name">
             <input
-              type="number"
-              min={15}
-              max={960}
               required
-              value={availableMinutes}
-              onChange={(e) => setAvailableMinutes(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder="e.g. Atelier Nord"
+              className="ns-input"
             />
+          </Field>
+
+          <Field label="Short business description">
+            <textarea
+              required
+              rows={2}
+              value={businessDescription}
+              onChange={(e) => setBusinessDescription(e.target.value)}
+              placeholder="What are you building and for whom?"
+              className="ns-input"
+            />
+          </Field>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Current stage">
+              <select
+                value={businessStage}
+                onChange={(e) => setBusinessStage(e.target.value as BusinessStage)}
+                className="ns-input"
+              >
+                {STAGES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Available working time today (minutes)">
+              <input
+                type="number"
+                min={15}
+                max={960}
+                required
+                value={availableMinutes}
+                onChange={(e) => setAvailableMinutes(Number(e.target.value))}
+                className="ns-input"
+              />
+            </Field>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700">Main Goal</label>
-          <input
-            required
-            value={mainGoal}
-            onChange={(e) => setMainGoal(e.target.value)}
-            placeholder="e.g. Validate supplier pricing and finalize launch checklist"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
-        </div>
+          <Field label="Main goal">
+            <input
+              required
+              value={mainGoal}
+              onChange={(e) => setMainGoal(e.target.value)}
+              placeholder="e.g. Validate supplier pricing and finalize launch checklist"
+              className="ns-input"
+            />
+          </Field>
 
-        {message && (
-          <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-800">
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-800">
-            {error}
-          </p>
-        )}
+          {message && (
+            <p className="rounded-input border border-stone bg-taupe px-3 py-2 text-xs text-graphite">
+              {message}
+            </p>
+          )}
+          {error && (
+            <p className="rounded-input border border-stone bg-eggshell px-3 py-2 text-xs text-graphite">
+              {error}
+            </p>
+          )}
 
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={saving}>
             {saving
-              ? "Saving..."
+              ? "Saving…"
               : mode === "edit" && activeFounder
               ? "Update Profile"
               : "Create Profile"}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </form>
+      </Card>
+
+      {activeFounder?.business_name.toLowerCase().includes("demo") && (
+        <Card flat>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-ink">Demo workspace</p>
+              <p className="mt-0.5 text-xs text-smoke">
+                This workspace contains fictional demo data. You can reset it from the sidebar at
+                any time — only demo data is removed.
+              </p>
+            </div>
+            <Tag>Demo</Tag>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

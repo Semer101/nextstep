@@ -11,6 +11,7 @@ import type {
   UrgencyLevel,
 } from "../types";
 import { LevelBadge, TaskStatusBadge } from "../components/StatusBadge";
+import { Button, Card, EmptyState, Field, IconButton, Meta, PageHeader, ProgressBar } from "../components/ui";
 
 interface TasksPageProps {
   founder: Founder | null;
@@ -61,9 +62,10 @@ export function TasksPage({
 
   if (!founder) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Create or select a founder profile first to manage tasks.
-      </div>
+      <EmptyState
+        title="No workspace selected"
+        description="Create or select a founder profile first to manage tasks and goals."
+      />
     );
   }
 
@@ -139,52 +141,49 @@ export function TasksPage({
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Tasks & Goals</h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Define your business goals and organize tasks with priorities, deadlines, and
-          dependencies.
-        </p>
-      </div>
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Tasks & Goals"
+        description="Define business goals and organize tasks with priorities, deadlines, and dependencies."
+      />
 
       {/* Business Goals */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          <Target className="h-4 w-4 text-brand-600" /> Business Goals
-        </h3>
-        <form onSubmit={handleAddGoal} className="flex flex-col sm:flex-row gap-2">
+      <Card>
+        <div className="mb-4 flex items-center gap-2">
+          <Target className="h-4 w-4 text-graphite" strokeWidth={1.75} />
+          <h3 className="text-base font-medium text-ink">Business goals</h3>
+        </div>
+        <form onSubmit={handleAddGoal} className="flex flex-col gap-2 sm:flex-row">
           <input
             required
             value={goalTitle}
             onChange={(e) => setGoalTitle(e.target.value)}
             placeholder="Add a business goal (e.g. Validate 3 supplier quotes)"
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            aria-label="New goal title"
+            className="ns-input flex-1"
           />
           <input
             type="date"
             value={goalTargetDate}
             onChange={(e) => setGoalTargetDate(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            aria-label="Goal target date"
+            className="ns-input sm:w-44"
           />
-          <button
-            type="submit"
-            disabled={savingGoal}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            {savingGoal ? "Adding..." : "Add Goal"}
-          </button>
+          <Button type="submit" variant="secondary" disabled={savingGoal} className="sm:w-auto">
+            {savingGoal ? "Adding…" : "Add goal"}
+          </Button>
         </form>
         {goals.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
             {goals.map((g) => (
-              <div
+              <li
                 key={g.id}
-                className="rounded-lg border border-slate-200 p-3 flex items-center justify-between gap-3"
+                className="flex items-center justify-between gap-3 rounded-input border border-stone bg-eggshell px-4 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{g.title}</p>
-                  <div className="flex items-center gap-2 mt-1.5">
+                  <p className="truncate text-sm font-medium text-ink">{g.title}</p>
+                  <div className="mt-2 flex items-center gap-3">
                     <input
                       type="range"
                       min={0}
@@ -197,201 +196,180 @@ export function TasksPage({
                           status: Number(e.target.value) === 100 ? "completed" : "active",
                         })
                       }
-                      className="w-28"
+                      aria-label={`Progress for ${g.title}`}
+                      className="w-28 accent-ink"
                     />
-                    <span className="text-xs font-semibold text-slate-600">
-                      {g.progress_percent}%
-                    </span>
-                    {g.target_date && (
-                      <span className="text-[11px] text-slate-500">Due {g.target_date}</span>
-                    )}
+                    <span className="font-mono text-[11px] text-smoke">{g.progress_percent}%</span>
+                    {g.target_date && <Meta>Due {g.target_date}</Meta>}
                   </div>
+                  <ProgressBar value={g.progress_percent} className="mt-2 !h-1" />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onDeleteGoal(g.id)}
-                  className="rounded p-1.5 text-rose-600 hover:bg-rose-50"
-                  title="Delete goal"
-                >
+                <IconButton label="Delete goal" onClick={() => onDeleteGoal(g.id)}>
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                </IconButton>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </section>
+      </Card>
 
       {/* Add / Edit Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900">
-            {editingId !== null ? "Edit Task" : "Add New Task"}
-          </h3>
-          {editingId !== null && (
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="text-xs font-medium text-slate-500 hover:text-slate-800"
-            >
-              Cancel Edit
-            </button>
+      <Card>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-medium text-ink">
+              {editingId !== null ? "Edit task" : "Add task"}
+            </h3>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="text-xs font-medium text-smoke underline-offset-4 hover:underline"
+              >
+                Cancel edit
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Task title" className="sm:col-span-2">
+              <input
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="e.g. Research potential suppliers"
+                className="ns-input"
+              />
+            </Field>
+
+            <Field label="Description" className="sm:col-span-2">
+              <textarea
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Optional details or definition of done"
+                className="ns-input"
+              />
+            </Field>
+
+            <Field label="Deadline (optional)">
+              <input
+                type="date"
+                value={form.deadline ?? ""}
+                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+                className="ns-input"
+              />
+            </Field>
+
+            <Field label="Estimated duration (minutes)">
+              <input
+                type="number"
+                min={5}
+                max={960}
+                required
+                value={form.estimated_minutes}
+                onChange={(e) => setForm({ ...form, estimated_minutes: Number(e.target.value) })}
+                className="ns-input"
+              />
+            </Field>
+
+            <Field label="Importance">
+              <select
+                value={form.importance}
+                onChange={(e) =>
+                  setForm({ ...form, importance: e.target.value as ImportanceLevel })
+                }
+                className="ns-input"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </Field>
+
+            <Field label="Urgency">
+              <select
+                value={form.urgency}
+                onChange={(e) =>
+                  setForm({ ...form, urgency: e.target.value as UrgencyLevel })
+                }
+                className="ns-input"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </Field>
+
+            <Field label="Dependencies / blockers (optional)">
+              <input
+                value={form.dependencies}
+                onChange={(e) => setForm({ ...form, dependencies: e.target.value })}
+                placeholder="e.g. Depends on supplier pricing"
+                className="ns-input"
+              />
+            </Field>
+
+            <Field label="Status">
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
+                className="ns-input"
+              >
+                <option value="todo">To do</option>
+                <option value="in_progress">In progress</option>
+                <option value="completed">Completed</option>
+                <option value="blocked">Blocked</option>
+              </select>
+            </Field>
+          </div>
+
+          {error && (
+            <p className="rounded-input border border-stone bg-eggshell px-3 py-2 text-xs text-graphite">
+              {error}
+            </p>
           )}
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700">Task Title</label>
-            <input
-              required
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Research potential suppliers"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
+          <Button type="submit" disabled={submitting}>
+            <Plus className="h-4 w-4" />
+            {submitting ? "Saving…" : editingId !== null ? "Save changes" : "Add task"}
+          </Button>
+        </form>
+      </Card>
 
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700">Description</label>
-            <textarea
-              rows={2}
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Optional details or definition of done"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Deadline (optional)
-            </label>
-            <input
-              type="date"
-              value={form.deadline ?? ""}
-              onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Estimated Duration (minutes)
-            </label>
-            <input
-              type="number"
-              min={5}
-              max={960}
-              required
-              value={form.estimated_minutes}
-              onChange={(e) => setForm({ ...form, estimated_minutes: Number(e.target.value) })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Importance</label>
-            <select
-              value={form.importance}
-              onChange={(e) =>
-                setForm({ ...form, importance: e.target.value as ImportanceLevel })
-              }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Urgency</label>
-            <select
-              value={form.urgency}
-              onChange={(e) => setForm({ ...form, urgency: e.target.value as UrgencyLevel })}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Dependencies / Blockers (optional)
-            </label>
-            <input
-              value={form.dependencies}
-              onChange={(e) => setForm({ ...form, dependencies: e.target.value })}
-              placeholder="e.g. Depends on supplier pricing"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Status</label>
-            <select
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            >
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="blocked">Blocked</option>
-            </select>
-          </div>
-        </div>
-
-        {error && (
-          <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-800">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-        >
-          <Plus className="h-4 w-4" />
-          {submitting ? "Saving..." : editingId !== null ? "Save Changes" : "Add Task"}
-        </button>
-      </form>
-
-      {/* Filter & Search Tasks */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+      {/* Filter & Search */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-ash" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search tasks by title or description..."
-            className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            aria-label="Search tasks"
+            className="ns-input !pl-9"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          aria-label="Filter by status"
+          className="ns-input sm:w-44"
         >
-          <option value="all">All Statuses</option>
-          <option value="todo">To Do</option>
-          <option value="in_progress">In Progress</option>
+          <option value="all">All statuses</option>
+          <option value="todo">To do</option>
+          <option value="in_progress">In progress</option>
           <option value="completed">Completed</option>
           <option value="blocked">Blocked</option>
         </select>
         <select
           value={importanceFilter}
           onChange={(e) => setImportanceFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          aria-label="Filter by importance"
+          className="ns-input sm:w-44"
         >
-          <option value="all">All Importance</option>
+          <option value="all">All importance</option>
           <option value="critical">Critical</option>
           <option value="high">High</option>
           <option value="medium">Medium</option>
@@ -402,53 +380,40 @@ export function TasksPage({
       {/* Task List */}
       <div className="space-y-3">
         {filteredTasks.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            No tasks match your filters. Add a task above or adjust your search.
-          </div>
+          <EmptyState
+            title="No tasks match your filters"
+            description="Add a task above or adjust your search."
+          />
         ) : (
           filteredTasks.map((task) => (
             <div
               key={task.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="ns-card-flat flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="font-semibold text-slate-900">{task.title}</h4>
+                  <h4 className="text-[15px] font-medium text-ink">{task.title}</h4>
                   <TaskStatusBadge status={task.status} />
                 </div>
-                {task.description && <p className="text-sm text-slate-600">{task.description}</p>}
+                {task.description && (
+                  <p className="text-sm leading-relaxed text-smoke">{task.description}</p>
+                )}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <LevelBadge label="Imp" level={task.importance} />
                   <LevelBadge label="Urg" level={task.urgency} />
-                  <span className="text-xs text-slate-500">{task.estimated_minutes} min</span>
-                  {task.deadline && (
-                    <span className="text-xs text-slate-500">Due: {task.deadline}</span>
-                  )}
-                  {task.dependencies && (
-                    <span className="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
-                      Dep: {task.dependencies}
-                    </span>
-                  )}
+                  <Meta>{task.estimated_minutes} min</Meta>
+                  {task.deadline && <Meta>Due {task.deadline}</Meta>}
+                  {task.dependencies && <Meta>Depends: {task.dependencies}</Meta>}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-end sm:self-center">
-                <button
-                  type="button"
-                  onClick={() => startEdit(task)}
-                  className="rounded-lg border border-slate-300 p-2 text-slate-600 hover:bg-slate-50"
-                  title="Edit task"
-                >
+              <div className="flex items-center gap-1 self-end sm:self-center">
+                <IconButton label="Edit task" onClick={() => startEdit(task)}>
                   <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteTask(task.id)}
-                  className="rounded-lg border border-slate-300 p-2 text-rose-600 hover:bg-rose-50"
-                  title="Delete task"
-                >
+                </IconButton>
+                <IconButton label="Delete task" onClick={() => onDeleteTask(task.id)}>
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </IconButton>
               </div>
             </div>
           ))

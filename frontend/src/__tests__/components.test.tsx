@@ -36,6 +36,7 @@ describe("Layout", () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     const onSeedDemo = vi.fn();
+    const onResetDemo = vi.fn();
 
     render(
       <Layout
@@ -43,6 +44,7 @@ describe("Layout", () => {
         activeFounder={SAMPLE_FOUNDER}
         onSelectFounder={vi.fn()}
         onSeedDemo={onSeedDemo}
+        onResetDemo={onResetDemo}
         seedingDemo={false}
         activePage="command_center"
         onNavigate={onNavigate}
@@ -55,10 +57,31 @@ describe("Layout", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("Workspace Content")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Workflows & Approvals/i }));
+    await user.click(screen.getByRole("button", { name: /Workflows/i }));
     expect(onNavigate).toHaveBeenCalledWith("workflows");
+  });
 
-    await user.click(screen.getByRole("button", { name: /Load Clothing Brand Demo/i }));
+  it("shows the demo seed action when no founder exists", async () => {
+    const user = userEvent.setup();
+    const onSeedDemo = vi.fn();
+
+    render(
+      <Layout
+        founders={[]}
+        activeFounder={null}
+        onSelectFounder={vi.fn()}
+        onSeedDemo={onSeedDemo}
+        onResetDemo={vi.fn()}
+        seedingDemo={false}
+        activePage="command_center"
+        onNavigate={vi.fn()}
+        pendingReviewCount={0}
+      >
+        <div />
+      </Layout>
+    );
+
+    await user.click(screen.getByRole("button", { name: /Load Atelier Nord demo/i }));
     expect(onSeedDemo).toHaveBeenCalledTimes(1);
   });
 });

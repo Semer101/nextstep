@@ -67,17 +67,32 @@ cd frontend
 npm run build
 ```
 
+## Demo Workspace
+
+The app ships with a fully seeded fictional workspace — **Atelier Nord (Demo)** (founder persona: Alex Morgan) — covering goals, tasks, knowledge docs, plan history, assistant workflows, drafts, and measured planning sessions. See [DEMO_DATA.md](DEMO_DATA.md) for details.
+
+```powershell
+# Via API (idempotent — never duplicates)
+curl -X POST http://127.0.0.1:8000/api/demo/seed
+
+# Or in the UI: sidebar → "Load Atelier Nord demo"
+# Reset only the demo data: sidebar → demo chip → "Reset", or POST /api/demo/reset
+```
+
 ## Repeatable Demo Walkthrough
 
-1. Click **Load Clothing Brand Demo** in the sidebar (creates *Atelier Nord (Demo)* with `120` minutes available today and 6 tasks).
-2. Inspect the 6 tasks on the **Tasks** page (supplier research, inventory cost estimation, target customer, competitors, launch checklist, social media).
-3. Go to **AI Planning** and click **Generate Proposed Plan** (requires Ollama running locally).
-4. Review the AI's summary, **Assumptions**, **Needs Clarification**, and **Dependencies & Blockers**.
-5. Go to **Plan Review** to reorder priorities, adjust allocated minutes, remove or defer tasks, save draft edits, and click **Approve Plan** (or **Reject**).
-6. Go to **Progress & Report** to start/complete tasks, request a revised plan, and log measured planning durations.
+1. Click **Load Atelier Nord demo** in the sidebar (idempotent — returns the existing demo workspace if already seeded).
+2. **Command Center** shows the business overview, today's priorities from the approved plan, goal progress, and pending AI recommendations.
+3. **Tasks & Goals** — 12 interconnected tasks with mixed statuses, dependencies, search and filters.
+4. **AI Assistants** — Planning, Research, and Writing assistants. Every output enters `PROPOSED` status (requires a configured AI provider: Ollama locally, or `OPENAI_*` env vars).
+5. **Workflows** — inspect proposals, edit (which re-versions and requires re-approval), approve, reject, and execute. The seeded workspace includes an executed research synthesis, an executed writing draft, and one pending proposal.
+6. **Plan Review** (inside Workflows) — reorder, adjust minutes, defer, save edits, then explicitly **Approve Plan** or **Reject**.
+7. **Progress & Time Saved** — complete tasks, log measured planning sessions, and view honest baseline-vs-assisted metrics.
 
 ## Documentation
 
+- [design.md](design.md) — Design tokens, typography, and component system
+- [DEMO_DATA.md](DEMO_DATA.md) — Fictional workspace contents and seed/reset procedure
 - [SETUP.md](SETUP.md) — Local AI, backend, frontend, and testing setup
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System design, 3 assistants, versioned approval, and n8n evaluation
 - [AI_DISCLOSURE.md](AI_DISCLOSURE.md) — Runtime AI vs. development assistant disclosure

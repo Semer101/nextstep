@@ -1,13 +1,16 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
+  BarChart3,
   BookOpen,
   Bot,
-  CheckCircle2,
   Compass,
   GitBranch,
   LayoutDashboard,
   ListTodo,
-  UserCog,
+  Menu,
+  RotateCcw,
+  Settings2,
+  X,
 } from "lucide-react";
 import type { Founder, NavPage } from "../types";
 
@@ -16,6 +19,7 @@ interface LayoutProps {
   activeFounder: Founder | null;
   onSelectFounder: (founderId: number) => void;
   onSeedDemo: () => void;
+  onResetDemo: () => void;
   seedingDemo: boolean;
   activePage: NavPage;
   onNavigate: (page: NavPage) => void;
@@ -23,111 +27,236 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS: Array<{ id: NavPage; label: string; icon: typeof LayoutDashboard }> = [
+const WORKSPACE_NAV: Array<{ id: NavPage; label: string; icon: typeof LayoutDashboard }> = [
   { id: "command_center", label: "Command Center", icon: LayoutDashboard },
   { id: "tasks", label: "Tasks & Goals", icon: ListTodo },
   { id: "assistants", label: "AI Assistants", icon: Bot },
-  { id: "workflows", label: "Workflows & Approvals", icon: GitBranch },
   { id: "knowledge", label: "Knowledge Base", icon: BookOpen },
-  { id: "progress", label: "Progress & Report", icon: CheckCircle2 },
-  { id: "setup", label: "Founder Setup", icon: UserCog },
+  { id: "workflows", label: "Workflows", icon: GitBranch },
 ];
+
+const INSIGHTS_NAV: Array<{ id: NavPage; label: string; icon: typeof LayoutDashboard }> = [
+  { id: "progress", label: "Progress & Time Saved", icon: BarChart3 },
+];
+
+function isDemoFounder(founder: Founder | null): boolean {
+  return !!founder && founder.business_name.toLowerCase().includes("demo");
+}
 
 export function Layout({
   founders,
   activeFounder,
   onSelectFounder,
   onSeedDemo,
+  onResetDemo,
   seedingDemo,
   activePage,
   onNavigate,
   pendingReviewCount,
   children,
 }: LayoutProps) {
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex-shrink-0">
-        <div className="p-5 border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-brand-600 text-white flex items-center justify-center">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-slate-900">NextStep</h1>
-              <p className="text-xs text-slate-500">Know what matters.</p>
-            </div>
-          </div>
-        </div>
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const demoWorkspace = isDemoFounder(activeFounder);
 
-        <div className="p-4 border-b border-slate-200 space-y-2.5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Active Workspace
-          </label>
-          {founders.length > 0 ? (
-            <select
-              value={activeFounder?.id ?? ""}
-              onChange={(e) => onSelectFounder(Number(e.target.value))}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-brand-500 focus:outline-none"
+  function navigate(page: NavPage) {
+    onNavigate(page);
+    setMobileOpen(false);
+  }
+
+  const navContent = (
+    <>
+      {/* Workspace selector */}
+      <div className="border-b border-stone px-5 py-5">
+        <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ash">
+          Workspace
+        </p>
+        {founders.length > 0 ? (
+          <select
+            aria-label="Active workspace"
+            value={activeFounder?.id ?? ""}
+            onChange={(e) => onSelectFounder(Number(e.target.value))}
+            className="ns-input !rounded-input text-sm font-medium"
+          >
+            {founders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.business_name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-xs text-smoke">No workspace yet.</p>
+        )}
+        {demoWorkspace && (
+          <div className="mt-3 flex items-center justify-between rounded-input border border-stone bg-eggshell px-3 py-2">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-smoke">
+              Demo workspace
+            </span>
+            <button
+              type="button"
+              onClick={onResetDemo}
+              disabled={seedingDemo}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-smoke transition-colors hover:text-ink disabled:opacity-50"
+              title="Delete only the demo workspace"
             >
-              {founders.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.business_name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="text-xs text-slate-500">No founder profile yet.</p>
-          )}
+              <RotateCcw className="h-3 w-3" /> Reset
+            </button>
+          </div>
+        )}
+        {!demoWorkspace && (
           <button
             type="button"
             onClick={onSeedDemo}
             disabled={seedingDemo}
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors"
+            className="mt-3 w-full rounded-full border border-stone bg-eggshell px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-taupe disabled:opacity-50"
           >
-            {seedingDemo ? "Loading Demo..." : "Load Clothing Brand Demo"}
+            {seedingDemo ? "Loading demo…" : "Load Atelier Nord demo"}
           </button>
-        </div>
+        )}
+      </div>
 
-        <nav className="p-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.id;
-            return (
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Primary">
+        <NavGroup label="Workspace" items={WORKSPACE_NAV} activePage={activePage} onNavigate={navigate} pendingCount={pendingReviewCount} />
+        <NavGroup label="Insights" items={INSIGHTS_NAV} activePage={activePage} onNavigate={navigate} />
+      </nav>
+
+      {/* Footer */}
+      <div className="border-t border-stone px-5 py-4">
+        <button
+          type="button"
+          onClick={() => navigate("setup")}
+          className={`mb-3 flex w-full items-center gap-2.5 rounded-input px-3 py-2 text-sm transition-colors ${
+            activePage === "setup"
+              ? "bg-ink text-eggshell"
+              : "text-graphite hover:bg-taupe"
+          }`}
+        >
+          <Settings2 className="h-4 w-4" /> Founder Setup
+        </button>
+        <p className="font-mono text-[10px] leading-relaxed tracking-wide text-ash">
+          The AI proposes. You decide.
+        </p>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-eggshell text-ink">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-stone bg-taupe/60 md:flex">
+        <div className="flex items-center gap-3 px-5 pb-2 pt-6">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-eggshell">
+            <Compass className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[15px] font-medium leading-none tracking-tight">NextStep</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ash">
+              Founder OS
+            </p>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">{navContent}</div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-stone bg-eggshell/90 px-4 py-3 backdrop-blur md:hidden">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-eggshell">
+            <Compass className="h-3.5 w-3.5" />
+          </div>
+          <span className="text-[15px] font-medium tracking-tight">NextStep</span>
+          {demoWorkspace && (
+            <span className="rounded-full border border-stone bg-taupe px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-smoke">
+              Demo
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          onClick={() => setMobileOpen((v) => !v)}
+          className="rounded-full p-2 text-graphite hover:bg-taupe"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </header>
+
+      {/* Mobile nav drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div
+            className="absolute inset-0 bg-ink/20"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-stone bg-taupe/95">
+            <div className="flex items-center gap-3 px-5 pb-2 pt-6">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-eggshell">
+                <Compass className="h-4 w-4" />
+              </div>
+              <p className="text-[15px] font-medium tracking-tight">NextStep</p>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">{navContent}</div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main content */}
+      <main className="min-w-0 flex-1 px-4 pb-16 pt-20 sm:px-8 md:ml-64 md:px-12 md:pt-10 lg:px-16">
+        <div className="mx-auto w-full max-w-content">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+function NavGroup({
+  label,
+  items,
+  activePage,
+  onNavigate,
+  pendingCount,
+}: {
+  label: string;
+  items: Array<{ id: NavPage; label: string; icon: typeof LayoutDashboard }>;
+  activePage: NavPage;
+  onNavigate: (page: NavPage) => void;
+  pendingCount?: number;
+}) {
+  return (
+    <div className="mb-5">
+      <p className="mb-1.5 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ash">
+        {label}
+      </p>
+      <ul className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activePage === item.id;
+          return (
+            <li key={item.id}>
               <button
-                key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                aria-current={active ? "page" : undefined}
+                className={`flex w-full items-center justify-between rounded-input px-3 py-2 text-sm transition-colors ${
+                  active
+                    ? "bg-ink font-medium text-eggshell"
+                    : "text-graphite hover:bg-stone/60 hover:text-ink"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" strokeWidth={1.75} />
                   {item.label}
                 </span>
-                {item.id === "workflows" && pendingReviewCount > 0 && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                    {pendingReviewCount}
+                {item.id === "workflows" && (pendingCount ?? 0) > 0 && (
+                  <span className="rounded-full border border-stone bg-eggshell px-1.5 py-px font-mono text-[10px] text-graphite">
+                    {pendingCount}
                   </span>
                 )}
               </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 mt-auto border-t border-slate-100 text-xs text-slate-500 hidden md:block">
-          <p className="font-medium text-slate-700">Human-in-the-Loop</p>
-          <p className="mt-0.5">The AI proposes. You decide.</p>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
-        {children}
-      </main>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

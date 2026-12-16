@@ -54,7 +54,7 @@ class FakeUnavailableProvider(AIPlannerProvider):
 def test_ai_plan_generation_always_starts_as_proposed_and_retries(client):
     founder = client.post("/api/demo/seed").json()
     tasks = client.get(f"/api/founders/{founder['id']}/tasks").json()
-    task_ids = [t["id"] for t in tasks]
+    task_ids = [t["id"] for t in tasks if t["status"] != "completed"]
 
     provider = FakeValidProvider(task_ids, fail_first=True)
     client.app.state.ai_provider_override = provider
@@ -76,10 +76,13 @@ def test_unavailable_ai_provider_returns_503_and_never_fakes_plan(client):
     founder = client.post("/api/demo/seed").json()
     client.app.state.ai_provider_override = FakeUnavailableProvider()
 
+    plans_url = f"/api/founders/{founder['id']}/plans"
+    plans_before = client.get(plans_url).json()
     resp = client.post(f"/api/founders/{founder['id']}/plans/generate", json={})
     assert resp.status_code == 503
     assert "Ollama is not running" in resp.json()["detail"]
-    assert client.get(f"/api/founders/{founder['id']}/plans").json() == []
+    # No new plan may be persisted when the provider is unavailable.
+    assert client.get(plans_url).json() == plans_before
 
 
 @pytest.mark.parametrize(

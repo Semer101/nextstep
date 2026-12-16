@@ -37,7 +37,7 @@ def test_founder_lifecycle(client):
     assert patch_resp.json()["available_minutes_per_day"] == 120
 
 
-def test_demo_seed_creates_clothing_founder_and_6_tasks(client):
+def test_demo_seed_creates_clothing_founder_and_tasks(client):
     seed_resp = client.post("/api/demo/seed")
     assert seed_resp.status_code == 201
     founder = seed_resp.json()
@@ -46,4 +46,6 @@ def test_demo_seed_creates_clothing_founder_and_6_tasks(client):
     tasks_resp = client.get(f"/api/founders/{founder['id']}/tasks")
     assert tasks_resp.status_code == 200
     tasks = tasks_resp.json()
-    assert len(tasks) == 6
+    assert len(tasks) == 12
+    statuses = {t["status"] for t in tasks}
+    assert {"completed", "in_progress", "todo", "blocked"} <= statuses

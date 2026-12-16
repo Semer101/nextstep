@@ -163,8 +163,8 @@ describe("Founder OS Pages", () => {
         onSeedDemo={vi.fn()}
       />
     );
-    expect(screen.getByText(/Command Center — Atelier Nord/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 Pending AI Recommendations/i)).toBeInTheDocument();
+    expect(screen.getByText(/Atelier Nord/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 pending AI recommendations/i)).toBeInTheDocument();
   });
 
   it("TasksPage supports searching and filtering tasks", async () => {
@@ -215,10 +215,10 @@ describe("Founder OS Pages", () => {
     await user.click(screen.getByRole("button", { name: /Generate Proposed Plan/i }));
     expect(await screen.findByText(/Ollama offline/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /2\. Research Assistant/i }));
+    await user.click(screen.getByRole("tab", { name: /2\. Research Assistant/i }));
     expect(screen.getByRole("button", { name: /Propose Research Synthesis/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /3\. Writing Assistant/i }));
+    await user.click(screen.getByRole("tab", { name: /3\. Writing Assistant/i }));
     expect(screen.getByRole("button", { name: /Propose First Draft/i })).toBeInTheDocument();
   });
 
@@ -260,6 +260,7 @@ describe("Founder OS Pages", () => {
         docs={DOCS}
         drafts={[]}
         onCreateDoc={vi.fn()}
+        onUpdateDoc={vi.fn()}
         onDeleteDoc={vi.fn()}
       />
     );

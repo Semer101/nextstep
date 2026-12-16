@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Play, RefreshCw, Timer } from "lucide-react";
 import type { Founder, NavPage, Plan, Task, TaskStatus, TimeSavedSummary } from "../types";
 import { TaskStatusBadge } from "../components/StatusBadge";
+import { Button, Card, EmptyState, Meta, PageHeader, ProgressBar } from "../components/ui";
 
 interface ProgressPageProps {
   founder: Founder | null;
@@ -15,6 +16,13 @@ interface ProgressPageProps {
     notes?: string;
   }) => Promise<void>;
   onNavigate: (page: NavPage) => void;
+}
+
+function fmtSeconds(seconds: number | null): string {
+  if (seconds === null) return "—";
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
 export function ProgressPage({
@@ -35,15 +43,17 @@ export function ProgressPage({
 
   if (!founder) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Create or select a founder profile first.
-      </div>
+      <EmptyState
+        title="No workspace selected"
+        description="Create or select a founder profile first."
+      />
     );
   }
 
   const approvedPlan = plans.find((p) => p.status === "approved") ?? null;
   const completedTasks = tasks.filter((t) => t.status === "completed");
   const remainingTasks = tasks.filter((t) => t.status !== "completed");
+  const completionPct = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
 
   async function handleRecordSession(e: FormEvent) {
     e.preventDefault();
@@ -61,164 +71,202 @@ export function ProgressPage({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Progress & Time-Saved Report</h2>
-          <p className="text-sm text-slate-600 mt-1">
-            Execute your approved plan, track completions, and request a revised plan anytime.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate("assistants")}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" /> Request Revised Plan
-        </button>
-      </div>
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow="Insights"
+        title="Progress & Time Saved"
+        description="Execute your approved plan, track completions, and measure planning time honestly — recorded sessions only, never fabricated."
+        actions={
+          <Button variant="secondary" onClick={() => onNavigate("assistants")}>
+            <RefreshCw className="h-3.5 w-3.5" /> Request revised plan
+          </Button>
+        }
+      />
 
-      {/* Approved Plan Execution */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <h3 className="text-base font-semibold text-slate-900">Today&apos;s Approved Plan</h3>
+      {/* Approved plan execution */}
+      <Card>
+        <h3 className="text-base font-medium text-ink">Today&apos;s approved plan</h3>
         {approvedPlan ? (
-          <div className="space-y-3">
+          <ul className="mt-4 space-y-2">
             {approvedPlan.items
               .filter((item) => !item.is_deferred)
               .map((item) => (
-                <div
+                <li
                   key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-slate-200 p-4"
+                  className="flex flex-col gap-3 rounded-input border border-stone bg-eggshell p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium text-ink">
                         {item.suggested_order}. {item.task_title}
                       </span>
                       <TaskStatusBadge status={item.task_status} />
                     </div>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="mt-1 text-xs leading-relaxed text-smoke">
                       {item.allocated_minutes} min — {item.explanation}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     {item.task_status === "todo" && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
                         onClick={() => onUpdateTaskStatus(item.task_id, "in_progress")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                        className="!px-3 !py-1.5 text-xs"
                       >
                         <Play className="h-3.5 w-3.5" /> Start
-                      </button>
+                      </Button>
                     )}
                     {item.task_status !== "completed" && (
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => onUpdateTaskStatus(item.task_id, "completed")}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        className="!px-3 !py-1.5 text-xs"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Complete
-                      </button>
+                      </Button>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
-          </div>
+          </ul>
         ) : (
-          <p className="text-sm text-slate-500">
-            No approved plan active. Approve a proposed plan in Plan Review first.
+          <p className="mt-4 text-sm text-smoke">
+            No approved plan active. Approve a proposed plan in Workflows first.
           </p>
         )}
-      </section>
+      </Card>
 
-      {/* Completed vs Remaining */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Completed Tasks ({completedTasks.length})
-          </h3>
-          <ul className="mt-3 space-y-2 text-sm text-slate-700">
-            {completedTasks.length > 0 ? (
-              completedTasks.map((t) => (
-                <li key={t.id} className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
-                  <span className="line-through text-slate-500">{t.title}</span>
+      {/* Completion overview */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
+          <h3 className="text-base font-medium text-ink">Task completion</h3>
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <span className="text-sm text-graphite">Overall</span>
+              <span className="font-mono text-xs text-smoke">{completionPct}%</span>
+            </div>
+            <ProgressBar value={completionPct} />
+          </div>
+          <dl className="mt-5 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-smoke">Completed</dt>
+              <dd className="font-mono text-xs text-ink">{completedTasks.length}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-smoke">Remaining</dt>
+              <dd className="font-mono text-xs text-ink">{remainingTasks.length}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-smoke">Planning sessions</dt>
+              <dd className="font-mono text-xs text-ink">
+                {(timeSaved?.manual_sessions_count ?? 0) + (timeSaved?.assisted_sessions_count ?? 0)}
+              </dd>
+            </div>
+          </dl>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <h3 className="text-base font-medium text-ink">Completed tasks</h3>
+          {completedTasks.length > 0 ? (
+            <ul className="mt-4 divide-y divide-stone/70">
+              {completedTasks.map((t) => (
+                <li key={t.id} className="flex items-center gap-2.5 py-2.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-graphite" strokeWidth={1.75} />
+                  <span className="text-sm text-smoke line-through decoration-ash">
+                    {t.title}
+                  </span>
                 </li>
-              ))
-            ) : (
-              <li className="text-xs text-slate-500">No tasks completed yet.</li>
-            )}
-          </ul>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Remaining Tasks ({remainingTasks.length})
-          </h3>
-          <ul className="mt-3 space-y-2 text-sm text-slate-700">
-            {remainingTasks.length > 0 ? (
-              remainingTasks.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-2">
-                  <span>{t.title}</span>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-smoke">No tasks completed yet.</p>
+          )}
+          <h3 className="mt-6 text-base font-medium text-ink">Remaining</h3>
+          {remainingTasks.length > 0 ? (
+            <ul className="mt-3 space-y-1.5">
+              {remainingTasks.slice(0, 8).map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate text-graphite">{t.title}</span>
                   <TaskStatusBadge status={t.status} />
                 </li>
-              ))
-            ) : (
-              <li className="text-xs text-slate-500">All tasks completed!</li>
-            )}
-          </ul>
-        </div>
+              ))}
+              {remainingTasks.length > 8 && (
+                <li className="pt-1">
+                  <Meta>+{remainingTasks.length - 8} more in Tasks & Goals</Meta>
+                </li>
+              )}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-smoke">All tasks completed.</p>
+          )}
+        </Card>
       </div>
 
-      {/* Time-Saved Measurement */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Timer className="h-5 w-5 text-brand-600" />
-          <h3 className="text-base font-semibold text-slate-900">
-            Time-Saved Measurement (Measured vs. Baseline)
-          </h3>
+      {/* Time-saved measurement */}
+      <Card>
+        <div className="mb-4 flex items-center gap-2">
+          <Timer className="h-4 w-4 text-graphite" strokeWidth={1.75} />
+          <h3 className="text-base font-medium text-ink">Time-saved measurement</h3>
         </div>
+        <p className="mb-4 max-w-2xl text-xs leading-relaxed text-smoke">
+          Values below are computed strictly from recorded planning sessions — manual baseline
+          versus NextStep-assisted planning plus your review time. Estimated and measured values
+          are labeled separately; nothing is fabricated.
+        </p>
 
         {timeSaved && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-lg bg-slate-50 border border-slate-200 p-4">
+          <div className="mb-5 grid grid-cols-1 gap-3 rounded-input border border-stone bg-taupe p-4 sm:grid-cols-3">
             <div>
-              <p className="text-xs text-slate-500">Manual Baseline Avg</p>
-              <p className="text-lg font-bold text-slate-900">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                Manual baseline (measured)
+              </p>
+              <p className="mt-1 text-lg font-light text-ink">
                 {timeSaved.avg_manual_seconds !== null
-                  ? `${timeSaved.avg_manual_seconds}s (${timeSaved.manual_sessions_count})`
+                  ? fmtSeconds(timeSaved.avg_manual_seconds)
                   : "Not recorded"}
               </p>
+              <Meta>{timeSaved.manual_sessions_count} session(s)</Meta>
             </div>
             <div>
-              <p className="text-xs text-slate-500">NextStep Assisted Avg</p>
-              <p className="text-lg font-bold text-slate-900">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                NextStep assisted (measured)
+              </p>
+              <p className="mt-1 text-lg font-light text-ink">
                 {timeSaved.avg_assisted_seconds !== null
-                  ? `${timeSaved.avg_assisted_seconds}s (${timeSaved.assisted_sessions_count})`
+                  ? fmtSeconds(timeSaved.avg_assisted_seconds)
                   : "Not recorded"}
               </p>
+              <Meta>{timeSaved.assisted_sessions_count} session(s)</Meta>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Measured Time Saved</p>
-              <p className="text-lg font-bold text-emerald-700">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                Estimated time saved
+              </p>
+              <p className="mt-1 text-lg font-light text-ink">
                 {timeSaved.estimated_time_saved_seconds !== null
-                  ? `${timeSaved.estimated_time_saved_seconds}s (${timeSaved.estimated_time_saved_percent}%)`
+                  ? fmtSeconds(timeSaved.estimated_time_saved_seconds)
                   : "Pending data"}
               </p>
+              <Meta>
+                {timeSaved.estimated_time_saved_percent !== null
+                  ? `${timeSaved.estimated_time_saved_percent}% vs baseline`
+                  : "needs both session types"}
+              </Meta>
             </div>
-            <p className="sm:col-span-3 text-xs text-slate-600">{timeSaved.note}</p>
+            <p className="text-xs leading-relaxed text-smoke sm:col-span-3">{timeSaved.note}</p>
           </div>
         )}
 
-        <form onSubmit={handleRecordSession} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <form onSubmit={handleRecordSession} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <select
             value={sessionMode}
             onChange={(e) =>
               setSessionMode(e.target.value as "manual_baseline" | "nextstep_assisted")
             }
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+            aria-label="Session mode"
+            className="ns-input"
           >
-            <option value="manual_baseline">Manual Planning Baseline</option>
-            <option value="nextstep_assisted">NextStep Assisted + Review</option>
+            <option value="manual_baseline">Manual planning baseline</option>
+            <option value="nextstep_assisted">NextStep assisted + review</option>
           </select>
           <input
             type="number"
@@ -227,23 +275,21 @@ export function ProgressPage({
             value={durationSeconds}
             onChange={(e) => setDurationSeconds(Number(e.target.value))}
             placeholder="Duration (seconds)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            aria-label="Duration in seconds"
+            className="ns-input"
           />
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional note (e.g. timed with stopwatch)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            aria-label="Session note"
+            className="ns-input"
           />
-          <button
-            type="submit"
-            disabled={savingSession}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            {savingSession ? "Logging..." : "Log Measured Session"}
-          </button>
+          <Button type="submit" variant="secondary" disabled={savingSession}>
+            {savingSession ? "Logging…" : "Log measured session"}
+          </Button>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }

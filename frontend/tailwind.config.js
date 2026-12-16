@@ -4,13 +4,37 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#f0f7ff",
-          100: "#e0effe",
-          500: "#2563eb",
-          600: "#1d4ed8",
-          700: "#1e40af",
+        eggshell: "#fdfcfc",
+        taupe: "#f5f3f1",
+        stone: {
+          DEFAULT: "#ebe8e4",
+          dark: "#d9d4cd",
         },
+        ink: "#000000",
+        graphite: "#44403b",
+        smoke: "#777169",
+        ash: "#a59f97",
+        violet: "#0447ff",
+        ember: "#ff4704",
+      },
+      fontFamily: {
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["Geist Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
+      fontWeight: {
+        light: "300",
+      },
+      borderRadius: {
+        card: "1.25rem",
+        "card-lg": "1.5rem",
+        input: "0.5rem",
+      },
+      maxWidth: {
+        content: "80rem",
+      },
+      boxShadow: {
+        none: "none",
+        card: "0 1px 2px rgba(0,0,0,0.03)",
       },
     },
   },

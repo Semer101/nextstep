@@ -108,6 +108,16 @@ export function App() {
     }
   }
 
+  async function handleResetDemo() {
+    setSeedingDemo(true);
+    try {
+      await api.resetDemo();
+      await refreshFounders();
+    } finally {
+      setSeedingDemo(false);
+    }
+  }
+
   async function handleCreateFounder(payload: FounderCreate) {
     const created = await api.createFounder(payload);
     await refreshFounders(created.id);
@@ -249,6 +259,12 @@ export function App() {
     await loadFounderWorkspace(activeFounderId);
   }
 
+  async function handleUpdateKnowledgeDoc(docId: number, payload: Partial<KnowledgeDocCreate>) {
+    if (!activeFounderId) return;
+    await api.updateKnowledge(docId, payload);
+    await loadFounderWorkspace(activeFounderId);
+  }
+
   async function handleDeleteKnowledgeDoc(docId: number) {
     if (!activeFounderId) return;
     await api.deleteKnowledge(docId);
@@ -281,6 +297,7 @@ export function App() {
       activeFounder={activeFounder}
       onSelectFounder={handleSelectFounder}
       onSeedDemo={handleSeedDemo}
+      onResetDemo={handleResetDemo}
       seedingDemo={seedingDemo}
       activePage={activePage}
       onNavigate={setActivePage}
@@ -344,6 +361,7 @@ export function App() {
           docs={knowledgeDocs}
           drafts={drafts}
           onCreateDoc={handleCreateKnowledgeDoc}
+          onUpdateDoc={handleUpdateKnowledgeDoc}
           onDeleteDoc={handleDeleteKnowledgeDoc}
         />
       )}
