@@ -104,3 +104,58 @@
   - [frontend/src/pages/KnowledgeBasePage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/KnowledgeBasePage.tsx)
 - Updated [frontend/src/pages/TasksPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/TasksPage.tsx) with Goals management plus task search and status/importance filtering.
 - Added [backend/tests/test_founder_os.py](file:///c:/Users/PC/Desktop/nextstep/backend/tests/test_founder_os.py) verifying Goals, Knowledge Base search, Research & Writing Assistants, and versioned approval enforcement.
+
+---
+
+## Deployment & UI/UX Redesign (Phase 3 Update)
+
+### 11. Cloud Deployment Configuration
+- Added `frontend_dist`, `openai_base_url`, `openai_api_key`, and `openai_model` settings to [backend/app/config.py](file:///c:/Users/PC/Desktop/nextstep/backend/app/config.py).
+- Implemented `OpenAICompatibleProvider` in [backend/app/ai/provider.py](file:///c:/Users/PC/Desktop/nextstep/backend/app/ai/provider.py) (`NEXTSTEP_AI_PROVIDER=openai_compatible`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`) alongside the existing Ollama provider — supports OpenAI, OpenRouter, Groq, and other OpenAI-compatible endpoints.
+- Updated [backend/app/main.py](file:///c:/Users/PC/Desktop/nextstep/backend/app/main.py) to serve `frontend/dist` directly, so a single Render web service hosts frontend and backend at one URL.
+- Added [render.yaml](file:///c:/Users/PC/Desktop/nextstep/render.yaml) blueprint (frontend `npm ci && npm run build`, backend deps, uvicorn start) and repository [.gitignore](file:///c:/Users/PC/Desktop/nextstep/.gitignore).
+- Repository pushed to `https://github.com/Semer101/nextstep` (`main`).
+
+### 12. Design System & Application Shell
+- Implemented the ElevenLabs-inspired warm editorial design system in [frontend/src/index.css](file:///c:/Users/PC/Desktop/nextstep/frontend/src/index.css) and [frontend/tailwind.config.js](file:///c:/Users/PC/Desktop/nextstep/frontend/tailwind.config.js) using CSS custom properties: eggshell `#fdfcfc`, warm taupe `#f5f3f1`, stone `#ebe8e4`, ink `#000000`, graphite `#44403b`, smoke `#777169`, ash `#a59f97`; violet `#0447ff` and ember `#ff4704` reserved for decorative accents only (never buttons, links, or status badges).
+- Typography: Inter (weight 300 for display/headings) + Geist Mono for technical metadata, loaded via [frontend/index.html](file:///c:/Users/PC/Desktop/nextstep/frontend/index.html).
+- Created shared UI primitives in [frontend/src/components/ui.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/components/ui.tsx): `Button` (pill-shaped primary/secondary/tertiary), `Card`, `Badge`, `PageHeader`, `Field`, `EmptyState`.
+- Restyled [frontend/src/components/StatusBadge.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/components/StatusBadge.tsx) to neutral semantic badges (text + restrained neutral styling, never color alone).
+- Redesigned [frontend/src/components/Layout.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/components/Layout.tsx): NextStep wordmark, grouped WORKSPACE / INSIGHTS navigation, workspace switcher with "Atelier Nord (Demo)" indicator, pending-review count badge, always-visible demo seed button, responsive mobile drawer.
+
+### 13. Page Redesigns (All 8 Pages)
+- [frontend/src/pages/CommandCenterPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/CommandCenterPage.tsx) — greeting, business overview (stage / available time / active goals / tasks done / main goal), today's priorities from the approved plan, progress overview with goal progress, needs-attention task list, goal cards, real recent activity feed, and pending-approval summary.
+- [frontend/src/pages/TasksPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/TasksPage.tsx) — search, status and importance filters, deadline display, dependency visibility, task create/edit/delete, goal progress management.
+- [frontend/src/pages/AssistantsPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/AssistantsPage.tsx) — tabbed Planning / Research / Writing assistants with descriptions, inputs, generation actions, proposal history, and document-like draft output labeled as AI drafts.
+- [frontend/src/pages/PlanReviewPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/PlanReviewPage.tsx) — proposed priorities, task order, time allocations, explanations, assumptions, blockers, total planned vs. available time, edit/reorder/defer/remove, approve/reject.
+- [frontend/src/pages/WorkflowsPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/WorkflowsPage.tsx) — workflow cards with status, creation date, approval status, execution history; pending approvals surfaced prominently; PROPOSED/APPROVED/REJECTED/EXECUTED/FAILED shown as text + neutral badges.
+- [frontend/src/pages/KnowledgeBasePage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/KnowledgeBasePage.tsx) — document workspace with title, type, date, preview, search, filters, create/edit/delete (`updateKnowledge` added to [frontend/src/api/client.ts](file:///c:/Users/PC/Desktop/nextstep/frontend/src/api/client.ts)).
+- [frontend/src/pages/ProgressPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/ProgressPage.tsx) — completed/active/remaining tasks, goal progress, planning sessions, time spent, estimated vs. measured time saved, methodology notes.
+- [frontend/src/pages/SetupPage.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/pages/SetupPage.tsx) — founder onboarding form restyled.
+
+### 14. Demo Data: Atelier Nord Workspace
+- Rewrote [backend/app/routes/demo.py](file:///c:/Users/PC/Desktop/nextstep/backend/app/routes/demo.py): `POST /api/demo/seed` is now idempotent (returns the existing demo founder on repeat runs instead of duplicating records) and seeds the complete fictional workspace:
+  - Founder: Alex Morgan, "Atelier Nord (Demo)" — pre-launch online clothing brand, 120 minutes/day.
+  - 5 business goals (validate target customer, identify suppliers, estimate inventory costs, launch checklist, social media plan).
+  - 12 interconnected tasks with realistic titles, descriptions, durations, importance/urgency, deadlines, statuses, goal links, and dependency relationships.
+  - 5 knowledge documents (customer discovery notes, brand positioning, product ideas, competitor research, supplier checklist) with statements labeled as founder-provided, research observations, AI interpretations, or unverified assumptions.
+  - Plan history: superseded → approved → 1 proposed plan (65 of 120 min) with prioritization reasoning, time allocations, assumptions, and blockers.
+  - 3 workflow definitions: 2 genuinely executed through the real approve→execute path (research→KB document, writing→assistant draft) and 1 pending PROPOSED workflow requiring human approval.
+  - Measured planning-session records so Time Saved reports computed values.
+- Added `POST /api/demo/reset` scoped to the demo founder only — cannot touch real founder data.
+- Demo data is persisted through the backend SQLite database and retrieved by all frontend pages via existing API contracts.
+
+### 15. Documentation & Tests
+- Created [design.md](file:///c:/Users/PC/Desktop/nextstep/design.md) (final NextStep design system) and [DEMO_DATA.md](file:///c:/Users/PC/Desktop/nextstep/DEMO_DATA.md) (fictional workspace description and seed/reset procedure); updated [README.md](file:///c:/Users/PC/Desktop/nextstep/README.md) with deployment and demo instructions.
+- Added [backend/tests/test_demo_seed.py](file:///c:/Users/PC/Desktop/nextstep/backend/tests/test_demo_seed.py) covering seed idempotency and demo-scoped reset.
+- Updated [backend/tests/test_ai_planner.py](file:///c:/Users/PC/Desktop/nextstep/backend/tests/test_ai_planner.py), [backend/tests/test_foundation.py](file:///c:/Users/PC/Desktop/nextstep/backend/tests/test_foundation.py), [backend/tests/test_founder_os.py](file:///c:/Users/PC/Desktop/nextstep/backend/tests/test_founder_os.py), and [frontend/e2e/founder-journey.spec.ts](file:///c:/Users/PC/Desktop/nextstep/frontend/e2e/founder-journey.spec.ts) for renamed labels and expanded demo data.
+- Updated [frontend/src/__tests__/pages.test.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/__tests__/pages.test.tsx) and [frontend/src/__tests__/components.test.tsx](file:///c:/Users/PC/Desktop/nextstep/frontend/src/__tests__/components.test.tsx) for the new UI primitives and labels.
+
+### Verification Status (Phase 3)
+
+- **Backend tests (`pytest backend/tests`):** 63 passed.
+- **Frontend tests (`npm run test`):** 12 passed (vitest).
+- **Frontend production build (`npm run build`):** `tsc -b && vite build` passed.
+- **Demo seed:** verified idempotent — second `POST /api/demo/seed` returns the existing workspace with no duplicate records; `POST /api/demo/reset` removes only demo-founder data.
+- **Smoke test:** uvicorn serving `frontend/dist` — `/api/health` 200, seed returns founder JSON, frontend serves 200; approval lifecycle and no-auto-execution rules unchanged.
+- **Browser check:** Command Center and Workflows pages verified rendering demo data, pending approvals, and plan-review controls.
