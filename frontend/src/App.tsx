@@ -5,6 +5,7 @@ import { AssistantsPage } from "./pages/AssistantsPage";
 import { CommandCenterPage } from "./pages/CommandCenterPage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { ProgressPage } from "./pages/ProgressPage";
+import { TelegramPanel } from "./components/TelegramPanel";
 import { SetupPage } from "./pages/SetupPage";
 import { TasksPage } from "./pages/TasksPage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
@@ -383,6 +384,7 @@ export function App() {
           onUpdate={handleUpdateFounder}
         />
       )}
+      {activePage === "setup" && <TelegramPanel key={activeFounder?.id} founder={activeFounder} />}
     </Layout>
   );
 }

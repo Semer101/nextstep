@@ -42,6 +42,30 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
 );
 CREATE INDEX IF NOT EXISTS attempts_lookup ON auth_attempts(bucket);
 
+CREATE TABLE IF NOT EXISTS telegram_tokens (
+    founder_id INTEGER PRIMARY KEY REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_links (
+    founder_id INTEGER PRIMARY KEY REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    chat_id INTEGER NOT NULL UNIQUE,
+    timezone TEXT NOT NULL DEFAULT 'UTC',
+    daily TEXT,
+    reminder TEXT
+);
+CREATE TABLE IF NOT EXISTS telegram_updates (
+    update_id INTEGER PRIMARY KEY,
+    received_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_deliveries (
+    founder_id INTEGER NOT NULL REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    local_day TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    state TEXT NOT NULL,
+    PRIMARY KEY(founder_id, local_day, kind)
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     founder_id INTEGER NOT NULL,

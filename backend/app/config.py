@@ -1,6 +1,6 @@
 """Application configuration loaded from environment variables."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 
@@ -21,6 +21,10 @@ class Settings:
     openai_api_key: str = ""
     openai_model: str = ""
     frontend_dist: str = ""
+    telegram_bot_token: str = field(default="", repr=False)
+    telegram_webhook_secret: str = field(default="", repr=False)
+    scheduler_secret: str = field(default="", repr=False)
+    telegram_username: str = ""
 
 
 def get_settings() -> Settings:
@@ -32,6 +36,10 @@ def get_settings() -> Settings:
     )
     origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
     return Settings(
+        telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
+        telegram_webhook_secret=os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip(),
+        scheduler_secret=os.getenv("SCHEDULER_SECRET", "").strip(),
+        telegram_username=os.getenv("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
         db_path=os.getenv("NEXTSTEP_DB_PATH", default_db),
         ai_provider=os.getenv("NEXTSTEP_AI_PROVIDER", "ollama").lower(),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/"),

@@ -15,6 +15,12 @@ import type {
   WorkflowExecution,
 } from "../types";
 
+export type TelegramPrefs = { timezone: string; daily: string | null; reminder: string | null };
+export type TelegramStatus = {
+  enabled: boolean; scheduler: boolean; username: string; preferences: TelegramPrefs | null;
+};
+const telegramPath = (id: number) => `/api/founders/${id}/telegram`;
+
 type Session = { email: string; csrf: string };
 let csrf = "";
 export function setCsrf(token: string) { csrf = token; }
@@ -53,6 +59,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  telegram: (id: number) => request<TelegramStatus>(telegramPath(id)),
+  linkTelegram: (id: number) =>
+    request<{ code: string; expires: number }>(telegramPath(id) + "/link", { method: "POST" }),
+  disconnectTelegram: (id: number) => request<void>(telegramPath(id), { method: "DELETE" }),
+  saveTelegram: (id: number, prefs: TelegramPrefs) =>
+    request<TelegramPrefs>(telegramPath(id), { method: "PUT", body: JSON.stringify(prefs) }),
   me: () => request<Session>("/api/auth/me"),
   authenticate: (register: boolean, email: string, password: string) =>
     request<Session>(register ? "/api/auth/register" : "/api/auth/login", {

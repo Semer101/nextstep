@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth
+from . import auth, telegram
 from .config import Settings, get_settings
 from .database import init_db
 from .routes import assistants, demo, founders, goals, knowledge, plans, tasks, workflows
@@ -51,6 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     app.include_router(auth.router)
+    app.include_router(telegram.hooks)
+    app.include_router(telegram.router, dependencies=[Depends(auth.protect_workspace)])
     for module in (founders, goals, tasks, plans, knowledge, assistants, workflows, demo):
         app.include_router(module.router, dependencies=[Depends(auth.protect_workspace)])
 
