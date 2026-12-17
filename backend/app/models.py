@@ -28,6 +28,7 @@ class FounderUpdate(BaseModel):
 
 
 class FounderOut(BaseModel):
+    is_demo: bool = False
     id: int
     business_name: str
     business_description: str

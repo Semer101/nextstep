@@ -37,7 +37,10 @@ def test_n8n_webhook_dispatch_success_and_failure_modes(monkeypatch):
             n8n_timeout_seconds=5.0,
         )
         app = create_app(settings)
-        with TestClient(app) as client:
+        with TestClient(app, base_url="https://testserver") as client:
+            session = client.post("/api/auth/register", headers={"X-NextStep": "1"},
+                                  json={"email": "owner@example.org", "password": "test-only-password"})
+            client.headers["X-CSRF-Token"] = session.json()["csrf"]
             founder = client.post(
                 "/api/founders",
                 json={

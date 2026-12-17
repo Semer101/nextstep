@@ -5,6 +5,7 @@ export type PlanStatus = "proposed" | "approved" | "rejected" | "superseded";
 export type BusinessStage = "idea" | "validation" | "mvp" | "early_traction" | "growth";
 
 export interface Founder {
+  is_demo?: boolean;
   id: number;
   business_name: string;
   business_description: string;

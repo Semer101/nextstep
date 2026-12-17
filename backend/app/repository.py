@@ -65,13 +65,19 @@ def create_founder(conn: sqlite3.Connection, data: FounderCreate) -> FounderOut:
     return _row_to_founder(row)
 
 
-def list_founders(conn: sqlite3.Connection) -> list[FounderOut]:
-    rows = conn.execute("SELECT * FROM founders ORDER BY id DESC").fetchall()
+def list_founders(conn: sqlite3.Connection, account_id: int) -> list[FounderOut]:
+    rows = conn.execute(
+        """SELECT f.*, o.is_demo FROM founders f JOIN ownership o ON o.founder_id=f.id
+           WHERE o.account_id=? ORDER BY f.id DESC""", (account_id,)
+    ).fetchall()
     return [_row_to_founder(r) for r in rows]
 
 
 def get_founder(conn: sqlite3.Connection, founder_id: int) -> Optional[FounderOut]:
-    row = conn.execute("SELECT * FROM founders WHERE id = ?", (founder_id,)).fetchone()
+    row = conn.execute(
+        """SELECT f.*, COALESCE(o.is_demo,0) AS is_demo FROM founders f
+           LEFT JOIN ownership o ON o.founder_id=f.id WHERE f.id=?""", (founder_id,)
+    ).fetchone()
     return _row_to_founder(row) if row else None
 
 

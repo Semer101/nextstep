@@ -22,11 +22,11 @@ router = APIRouter(tags=["demo-and-metrics"])
 DEMO_BUSINESS_NAME = "Atelier Nord (Demo)"
 
 
-def _find_demo_founder(conn) -> FounderOut | None:
-    for founder in repository.list_founders(conn):
-        if founder.business_name == DEMO_BUSINESS_NAME:
-            return founder
-    return None
+def _find_demo_founder(conn, account_id: int) -> FounderOut | None:
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute("SELECT founder_id FROM ownership WHERE account_id=? AND is_demo=1",
+                       (account_id,)).fetchone()
+    return repository.get_founder(conn, row[0]) if row else None
 
 
 def _seed_tasks(conn, founder_id: int) -> dict[str, int]:
@@ -599,10 +599,13 @@ def seed_demo_founder(request: Request) -> FounderOut:
     Returns the existing demo founder if it has already been seeded.
     """
     with db_session(request.app.state.settings.db_path) as conn:
-        existing = _find_demo_founder(conn)
+        existing = _find_demo_founder(conn, request.state.account_id)
         if existing:
             return existing
-        return _seed_demo_workspace(conn, request.app.state.settings)
+        founder = _seed_demo_workspace(conn, request.app.state.settings)
+        conn.execute("INSERT INTO ownership(founder_id, account_id, is_demo) VALUES (?,?,1)",
+                     (founder.id, request.state.account_id))
+        return founder.model_copy(update={"is_demo": True})
 
 
 @router.post("/api/demo/reset")
@@ -612,7 +615,7 @@ def reset_demo_workspace(request: Request) -> dict[str, str]:
     Never touches real founder profiles.
     """
     with db_session(request.app.state.settings.db_path) as conn:
-        existing = _find_demo_founder(conn)
+        existing = _find_demo_founder(conn, request.state.account_id)
         if not existing:
             raise HTTPException(status_code=404, detail="No demo workspace found.")
         conn.execute("DELETE FROM founders WHERE id = ?", (existing.id,))
@@ -626,6 +629,10 @@ def log_planning_session(
     with db_session(request.app.state.settings.db_path) as conn:
         if not repository.get_founder(conn, founder_id):
             raise HTTPException(status_code=404, detail="Founder not found.")
+        if payload.plan_id is not None and not conn.execute(
+            "SELECT 1 FROM plans WHERE id=? AND founder_id=?", (payload.plan_id, founder_id)
+        ).fetchone():
+            raise HTTPException(404, "Plan not found.")
         repository.record_planning_session(conn, founder_id, payload)
         return {"status": "recorded"}
 

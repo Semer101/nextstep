@@ -15,10 +15,16 @@ import type {
   WorkflowExecution,
 } from "../types";
 
+type Session = { email: string; csrf: string };
+let csrf = "";
+export function setCsrf(token: string) { csrf = token; }
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: {
       "Content-Type": "application/json",
+      "X-NextStep": "1",
+      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       ...(options?.headers ?? {}),
     },
     ...options,
@@ -34,7 +40,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     } catch {
       // Ignore JSON parse failure on error body
     }
-    throw new Error(message);
+    if (res.status === 401 && !url.startsWith("/api/auth/login")) {
+      window.dispatchEvent(new Event("session-expired"));
+    }
+    throw Object.assign(new Error(message), { status: res.status });
   }
 
   if (res.status === 204) {
@@ -44,6 +53,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  me: () => request<Session>("/api/auth/me"),
+  authenticate: (register: boolean, email: string, password: string) =>
+    request<Session>(register ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST", body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   health: () =>
     request<{ status: string; ai_provider: string; ai_model: string }>("/api/health"),
 

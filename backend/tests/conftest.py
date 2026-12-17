@@ -58,7 +58,11 @@ def app(test_settings):
 
 @pytest.fixture()
 def client(app):
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="https://testserver") as test_client:
+        response = test_client.post("/api/auth/register", headers={"X-NextStep": "1"},
+                                    json={"email": "owner@example.org", "password": "test-only-password"})
+        assert response.status_code == 201
+        test_client.headers["X-CSRF-Token"] = response.json()["csrf"]
         yield test_client
 
 

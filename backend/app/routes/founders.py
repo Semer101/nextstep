@@ -12,13 +12,16 @@ router = APIRouter(prefix="/api/founders", tags=["founders"])
 @router.post("", response_model=FounderOut, status_code=201)
 def create_founder(payload: FounderCreate, request: Request) -> FounderOut:
     with db_session(request.app.state.settings.db_path) as conn:
-        return repository.create_founder(conn, payload)
+        founder = repository.create_founder(conn, payload)
+        conn.execute("INSERT INTO ownership(founder_id, account_id) VALUES (?,?)",
+                     (founder.id, request.state.account_id))
+        return founder
 
 
 @router.get("", response_model=list[FounderOut])
 def list_founders(request: Request) -> list[FounderOut]:
     with db_session(request.app.state.settings.db_path) as conn:
-        return repository.list_founders(conn)
+        return repository.list_founders(conn, request.state.account_id)
 
 
 @router.get("/{founder_id}", response_model=FounderOut)

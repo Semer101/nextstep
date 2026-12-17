@@ -18,6 +18,30 @@ CREATE TABLE IF NOT EXISTS founders (
     created_at TEXT NOT NULL
 );
 
+-- Additive authentication migration. No automatic ownership for legacy profiles.
+CREATE TABLE IF NOT EXISTS accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ownership (
+    founder_id INTEGER PRIMARY KEY REFERENCES founders(id) ON DELETE CASCADE,
+    account_id INTEGER NOT NULL REFERENCES accounts(id),
+    is_demo INTEGER NOT NULL DEFAULT 0 CHECK(is_demo IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS owner_lookup ON ownership(account_id);
+CREATE UNIQUE INDEX IF NOT EXISTS one_demo ON ownership(account_id) WHERE is_demo=1;
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    bucket TEXT NOT NULL,
+    attempted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attempts_lookup ON auth_attempts(bucket);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     founder_id INTEGER NOT NULL,
