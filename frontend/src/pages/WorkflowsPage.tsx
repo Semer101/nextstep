@@ -10,6 +10,16 @@ import type {
 } from "../types";
 import { WorkflowStatusBadge } from "../components/StatusBadge";
 import { Button, Card, EmptyState, Meta, PageHeader, Tag } from "../components/ui";
+
+function safeSourceHref(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 import { PlanReviewPage } from "./PlanReviewPage";
 
 interface WorkflowsPageProps {
@@ -79,7 +89,6 @@ export function WorkflowsPage({
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow="Workspace"
         title="Workflows & approvals"
         description="Lifecycle: PENDING → PROPOSED → APPROVED/REJECTED → EXECUTED. Edits require re-approval. Market reports and follow-ups are read-only. Nothing executes without your explicit decision."
       />
@@ -162,6 +171,40 @@ export function WorkflowsPage({
                   </div>
                 </div>
 
+                {ex.assistant_role === "research" && Array.isArray(ex.ai_output.external_source_facts) && (
+                  <div className="rounded-input border border-stone bg-eggshell p-3">
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                      Source references
+                    </p>
+                    {ex.ai_output.external_source_facts.length > 0 ? (
+                      <ul className="mt-2 space-y-2 text-xs leading-relaxed text-graphite">
+                        {ex.ai_output.external_source_facts.map((entry, index) => {
+                          if (!entry || typeof entry !== "object") return null;
+                          const fact = entry as Record<string, unknown>;
+                          const href = safeSourceHref(fact.source_url);
+                          return (
+                            <li key={index}>
+                              <span>{String(fact.fact ?? "Source detail")}</span>
+                              {href && (
+                                <a href={href} target="_blank" rel="noreferrer" className="ml-2 underline underline-offset-2">
+                                  Open source
+                                </a>
+                              )}
+                              {typeof fact.retrieved_at === "string" && (
+                                <span className="ml-2 text-smoke">Retrieved {fact.retrieved_at.slice(0, 10)}</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p className="mt-1.5 text-xs text-smoke">
+                        No external source facts were supplied. The assistant does not browse URLs.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <details className="rounded-input border border-stone bg-eggshell p-3 text-xs">
                   <summary className="cursor-pointer font-medium text-graphite">
                     Inspect structured AI output & inputs
@@ -221,7 +264,7 @@ export function WorkflowsPage({
                                 onApproveExecution(ex.id, decisionNotes[ex.id])
                               )
                             }
-                            disabled={busyId === ex.id}
+                            loading={busyId === ex.id}
                             className="!px-3 !py-1.5 text-xs"
                           >
                             <Check className="h-3.5 w-3.5" /> Approve v{ex.proposal_version}
@@ -233,7 +276,7 @@ export function WorkflowsPage({
                                 onRejectExecution(ex.id, decisionNotes[ex.id])
                               )
                             }
-                            disabled={busyId === ex.id}
+                            loading={busyId === ex.id}
                             className="!px-3 !py-1.5 text-xs"
                           >
                             <X className="h-3.5 w-3.5" /> Reject
@@ -243,7 +286,7 @@ export function WorkflowsPage({
                       {ex.status === "APPROVED" && (
                         <Button
                           onClick={() => runAction(ex.id, () => onExecuteWorkflow(ex.id))}
-                          disabled={busyId === ex.id}
+                          loading={busyId === ex.id}
                           className="!px-3.5 !py-1.5 text-xs"
                         >
                           <Play className="h-3.5 w-3.5" /> Execute approved action

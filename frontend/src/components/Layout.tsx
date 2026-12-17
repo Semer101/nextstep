@@ -109,6 +109,7 @@ export function Layout({
             disabled={seedingDemo}
             className="mt-3 w-full rounded-full border border-stone bg-eggshell px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-taupe disabled:opacity-50"
           >
+            {seedingDemo && <span className="ns-spinner" aria-hidden="true" />}
             {seedingDemo ? "Loading demo…" : "Load Atelier Nord demo"}
           </button>
         )}
@@ -127,7 +128,7 @@ export function Layout({
           onClick={() => navigate("setup")}
           className={`mb-3 flex w-full items-center gap-2.5 rounded-input px-3 py-2 text-sm transition-colors ${
             activePage === "setup"
-              ? "bg-ink text-eggshell"
+              ? "bg-olive text-eggshell"
               : "text-graphite hover:bg-taupe"
           }`}
         >
@@ -135,6 +136,9 @@ export function Layout({
         </button>
         <p className="font-mono text-[10px] leading-relaxed tracking-wide text-ash">
           The AI proposes. You decide.
+        </p>
+        <p className="mt-2 text-[10px] leading-relaxed text-ash">
+          Private founder workspaces • sign in to continue.
         </p>
       </div>
     </>
@@ -145,7 +149,7 @@ export function Layout({
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-stone bg-taupe/60 md:flex">
         <div className="flex items-center gap-3 px-5 pb-2 pt-6">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-eggshell">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-olive text-eggshell">
             <Compass className="h-4 w-4" />
           </div>
           <div>
@@ -159,9 +163,9 @@ export function Layout({
       </aside>
 
       {/* Mobile top bar */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-stone bg-eggshell/90 px-4 py-3 backdrop-blur md:hidden">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-stone bg-eggshell px-4 py-3 md:hidden">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-eggshell">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-olive text-eggshell">
             <Compass className="h-3.5 w-3.5" />
           </div>
           <span className="text-[15px] font-medium tracking-tight">NextStep</span>
@@ -175,7 +179,7 @@ export function Layout({
           type="button"
           aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
           onClick={() => setMobileOpen((v) => !v)}
-          className="rounded-full p-2 text-graphite hover:bg-taupe"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-graphite hover:bg-olive-soft hover:text-olive-deep"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -189,9 +193,9 @@ export function Layout({
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-stone bg-taupe/95">
+          <aside className="ns-drawer-enter absolute inset-y-0 left-0 flex w-72 flex-col border-r border-stone bg-taupe">
             <div className="flex items-center gap-3 px-5 pb-2 pt-6">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-eggshell">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-olive text-eggshell">
                 <Compass className="h-4 w-4" />
               </div>
               <p className="text-[15px] font-medium tracking-tight">NextStep</p>
@@ -203,7 +207,7 @@ export function Layout({
 
       {/* Main content */}
       <main className="min-w-0 flex-1 px-4 pb-16 pt-20 sm:px-8 md:ml-64 md:px-12 md:pt-10 lg:px-16">
-        <div className="mx-auto w-full max-w-content">{children}</div>
+        <div key={activePage} className="ns-page-enter mx-auto w-full max-w-content">{children}</div>
       </main>
     </div>
   );
@@ -237,10 +241,10 @@ function NavGroup({
                 type="button"
                 onClick={() => onNavigate(item.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex w-full items-center justify-between rounded-input px-3 py-2 text-sm transition-colors ${
+                className={`flex min-h-11 w-full items-center justify-between rounded-input px-3 py-2.5 text-sm transition-colors ${
                   active
-                    ? "bg-ink font-medium text-eggshell"
-                    : "text-graphite hover:bg-stone/60 hover:text-ink"
+                    ? "bg-olive font-medium text-eggshell"
+                    : "text-graphite hover:bg-olive-soft hover:text-olive-deep"
                 }`}
               >
                 <span className="flex items-center gap-2.5">

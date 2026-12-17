@@ -3,7 +3,7 @@
 import json
 from typing import Optional
 
-from ..models import FounderOut, TaskOut
+from ..models import FounderOut, GoalOut, PlanOut, TaskOut
 
 
 SYSTEM_PROMPT = """You are NextStep, an AI planning assistant for early-stage founders.
@@ -71,5 +71,56 @@ def build_planning_prompt(
     }
     return (
         "Analyze the following founder profile and tasks, then produce the structured JSON plan.\n"
+        f"INPUT_DATA:\n{json.dumps(payload, indent=2)}"
+    )
+
+
+def build_adaptive_planning_prompt(
+    founder: FounderOut,
+    tasks: list[TaskOut],
+    goals: list[GoalOut],
+    approved_plan: PlanOut,
+    available_minutes: int,
+    context_note: Optional[str] = None,
+) -> str:
+    """Describe the approved plan and the founder-recorded state for a revision."""
+    payload = {
+        "founder": {
+            "business_name": founder.business_name,
+            "main_goal": founder.main_goal,
+            "available_minutes_now": available_minutes,
+        },
+        "goals": [
+            {"goal_id": goal.id, "title": goal.title, "status": goal.status,
+             "progress_percent": goal.progress_percent, "target_date": goal.target_date}
+            for goal in goals
+        ],
+        "previously_approved_plan": {
+            "plan_id": approved_plan.id,
+            "revision_number": approved_plan.revision_number,
+            "available_minutes": approved_plan.available_minutes_snapshot,
+            "items": [
+                {"task_id": item.task_id, "order": item.suggested_order,
+                 "allocated_minutes": item.allocated_minutes, "deferred": item.is_deferred}
+                for item in approved_plan.items
+            ],
+        },
+        "previous_recorded_progress": approved_plan.progress_snapshot,
+        "current_recorded_tasks": [
+            {"task_id": task.id, "title": task.title, "status": task.status,
+             "is_delayed": task.is_delayed, "deadline": task.deadline,
+             "estimated_minutes": task.estimated_minutes, "dependencies": task.dependencies,
+             "updated_at": task.updated_at}
+            for task in tasks
+        ],
+        "additional_founder_context": context_note or "",
+    }
+    return (
+        "Create a revision to the founder's approved plan using the current recorded task state.\n"
+        "Completed work is factual and must not be scheduled again. Preserve task IDs. Include every "
+        "incomplete task exactly once. Treat status, delay flags, deadlines, dependencies, goal progress, "
+        "and available minutes as supplied facts. Do not invent progress, deadline changes, or dependency "
+        "completion. Explain important priority changes briefly. Separate any uncertainty into assumptions "
+        "or clarifications. Explicit task ID/title dependencies must precede their dependent task.\n"
         f"INPUT_DATA:\n{json.dumps(payload, indent=2)}"
     )

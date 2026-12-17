@@ -67,6 +67,12 @@ cd frontend
 npm run build
 ```
 
+## Sign-in and Demo Workspace
+
+The app requires an account and keeps founder workspaces scoped to that account. The landing page's
+**Try the demo** option signs in to a seeded demo account and opens its private demo workspace.
+New users can create an account and then load their own demo workspace from the sidebar.
+
 ## Demo Workspace
 
 The app ships with a fully seeded fictional workspace — **Atelier Nord (Demo)** (founder persona: Alex Morgan) — covering goals, tasks, knowledge docs, plan history, assistant workflows, drafts, and measured planning sessions. See [DEMO_DATA.md](DEMO_DATA.md) for details.
@@ -78,6 +84,23 @@ curl -X POST http://127.0.0.1:8000/api/demo/seed
 # Or in the UI: sidebar → "Load Atelier Nord demo"
 # Reset only the demo data: sidebar → demo chip → "Reset", or POST /api/demo/reset
 ```
+
+The workspace is fictional and labeled in the app. It includes proposals and completed example
+workflows so reviewers can explore approvals without an AI provider. Live plan, research, and writing
+generation needs Ollama or an OpenAI-compatible provider. Research synthesis uses notes and
+knowledge documents supplied by the founder; it does **not** fetch or search URLs. See
+[ADAPTIVE_PLANNING.md](ADAPTIVE_PLANNING.md) for progress-based plan revisions and a repeatable demo.
+
+### Fast judge tour
+
+1. Load Atelier Nord from the sidebar, then use the Command Center's reviewer tour.
+2. Open **Tasks & Goals** to inspect linked goals and task dependencies.
+3. Open **Workflows** to edit, approve, reject, and execute seeded proposals.
+4. Visit **Knowledge Base** and **Progress** to inspect the saved research, drafts, and demo sessions.
+
+No AI call is needed for this walkthrough. Demo time-saved values are sample data, not measured
+results. Keep local environment secrets and the SQLite database private. Live AI generation needs a
+configured provider; the demo walkthrough does not require one.
 
 ## Repeatable Demo Walkthrough
 
@@ -95,6 +118,7 @@ curl -X POST http://127.0.0.1:8000/api/demo/seed
 - [DEMO_DATA.md](DEMO_DATA.md) — Fictional workspace contents and seed/reset procedure
 - [SETUP.md](SETUP.md) — Local AI, backend, frontend, and testing setup
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System design, 3 assistants, versioned approval, and n8n evaluation
+- [ADAPTIVE_PLANNING.md](ADAPTIVE_PLANNING.md) — Progress-based replanning rules, API, and demo scenario
 - [AI_DISCLOSURE.md](AI_DISCLOSURE.md) — Runtime AI vs. development assistant disclosure
 - [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) — Safeguards, explainability, and limitations
 - [TIME_SAVED_REPORT.md](TIME_SAVED_REPORT.md) — Baseline vs. NextStep-assisted measurement methodology

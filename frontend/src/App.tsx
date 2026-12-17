@@ -191,6 +191,13 @@ export function App() {
     await loadFounderWorkspace(activeFounderId);
   }
 
+  async function handleReplanPlan(payload: { context_note?: string; available_minutes_override?: number }): Promise<Plan> {
+    if (!activeFounderId) throw new Error("No active founder");
+    const revision = await api.replanFromProgress(activeFounderId, payload);
+    await loadFounderWorkspace(activeFounderId);
+    return revision;
+  }
+
   async function handleRunResearch(payload: {
     topic: string;
     supplied_material: string;
@@ -356,7 +363,9 @@ export function App() {
           tasks={tasks}
           knowledgeDocs={knowledgeDocs}
           latestProposedPlan={proposedPlans[0] ?? null}
+          latestApprovedPlan={plans.find((plan) => plan.status === "approved") ?? null}
           onGeneratePlan={handleGeneratePlan}
+          onReplanPlan={handleReplanPlan}
           onRunResearch={handleRunResearch}
           onRunWriting={handleRunWriting}
           onNavigate={setActivePage}

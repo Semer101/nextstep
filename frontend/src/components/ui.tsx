@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cloneElement, isValidElement, useId, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from "react";
 
 /* ---------- Buttons ---------- */
 
@@ -6,25 +6,31 @@ type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  loading?: boolean;
 }
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-ink text-eggshell hover:bg-graphite disabled:opacity-50",
+    "bg-olive text-eggshell hover:bg-olive-deep disabled:opacity-55",
   secondary:
     "bg-eggshell text-ink border border-stone hover:border-ash disabled:opacity-50",
   tertiary:
-    "bg-transparent text-graphite hover:text-ink hover:bg-taupe disabled:opacity-50",
+    "bg-transparent text-graphite hover:text-olive-deep hover:bg-olive-soft disabled:opacity-50",
   danger:
-    "bg-transparent text-graphite border border-stone hover:text-ink hover:border-ash disabled:opacity-50",
+    "bg-transparent text-graphite border border-stone hover:text-olive-deep hover:border-ash disabled:opacity-50",
 };
 
-export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
+export function Button({ variant = "primary", className = "", loading = false, children, disabled, ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${BUTTON_VARIANTS[variant]} ${className}`}
+      aria-busy={loading || undefined}
+      disabled={loading || disabled}
       {...props}
-    />
+    >
+      {loading && <span className="ns-spinner" aria-hidden="true" />}
+      {children}
+    </button>
   );
 }
 
@@ -37,7 +43,7 @@ export function IconButton({
     <button
       aria-label={label}
       title={label}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-smoke transition-colors hover:bg-taupe hover:text-ink disabled:opacity-40 ${className}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-smoke transition-colors hover:bg-olive-soft hover:text-olive-deep disabled:opacity-40 ${className}`}
       {...props}
     />
   );
@@ -75,12 +81,10 @@ export function SectionTitle({
 /* ---------- Page header ---------- */
 
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
 }: {
-  eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
@@ -88,12 +92,7 @@ export function PageHeader({
   return (
     <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-2xl">
-        {eyebrow && (
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ash">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="ns-display text-3xl sm:text-[2.5rem]">{title}</h1>
+        <h1 className="ns-display text-3xl sm:text-[2.75rem]">{title}</h1>
         {description && <p className="mt-3 text-[15px] leading-relaxed text-smoke">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -128,10 +127,18 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const id = useId();
+  const controlId = isValidElement(children)
+    ? (children.props as { id?: string }).id ?? id
+    : id;
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string }>, { id: controlId })
+    : children;
+
   return (
     <div className={className}>
-      <label className="ns-label">{label}</label>
-      {children}
+      <label htmlFor={controlId} className="ns-label">{label}</label>
+      {control}
     </div>
   );
 }
@@ -174,7 +181,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-olive transition-[width] duration-300" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -190,9 +197,9 @@ export function Alert({
 }) {
   const styles = {
     neutral: "border-stone bg-taupe text-graphite",
-    error: "border-stone bg-eggshell text-graphite",
-    success: "border-stone bg-taupe text-graphite",
-    info: "border-stone bg-taupe text-graphite",
+    error: "border-[#e6c6bf] bg-[#fff5f2] text-[#713a30]",
+    success: "border-[#ccd7bd] bg-olive-soft text-olive-deep",
+    info: "border-stone bg-eggshell text-graphite",
   } as const;
   return (
     <div className={`rounded-card border px-4 py-3 text-sm ${styles[tone]}`}>{children}</div>

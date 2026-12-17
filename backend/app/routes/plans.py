@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request
 
+from ..ai.adaptive import constrain_adaptive_plan, current_progress_snapshot, summarize_progress_changes
 from ..ai.planner import generate_validated_plan
 from ..ai.provider import AIProviderUnavailableError, AIResponseMalformedError, build_ai_provider
 from ..database import db_session
@@ -65,6 +66,80 @@ def generate_plan(
             ai_provider=provider.provider_name,
             ai_model=provider.model_name,
             generation_duration_ms=duration_ms,
+        )
+
+
+@router.post("/api/founders/{founder_id}/plans/replan", response_model=PlanOut, status_code=201)
+def replan_from_progress(
+    founder_id: int,
+    payload: PlanGenerateRequest,
+    request: Request,
+) -> PlanOut:
+    """Propose an adaptive revision while leaving the current approved plan active."""
+    with db_session(request.app.state.settings.db_path) as conn:
+        founder = repository.get_founder(conn, founder_id)
+        if not founder:
+            raise HTTPException(status_code=404, detail="Founder not found.")
+        prior_plan = repository.get_latest_plan_by_status(conn, founder_id, "approved")
+        if not prior_plan:
+            raise HTTPException(status_code=409, detail="Approve an initial plan before requesting an adaptive revision.")
+        if repository.get_latest_plan_by_status(conn, founder_id, "proposed"):
+            raise HTTPException(status_code=409, detail="Review or reject the pending proposal before creating another revision.")
+        tasks = repository.list_tasks(conn, founder_id)
+        goals = repository.list_goals(conn, founder_id)
+        recorded_snapshot = current_progress_snapshot(tasks)
+        if not any(task.status != "completed" for task in tasks):
+            raise HTTPException(status_code=400, detail="No incomplete tasks remain to replan.")
+
+    available_minutes = (
+        payload.available_minutes_override
+        if payload.available_minutes_override is not None
+        else founder.available_minutes_per_day
+    )
+    try:
+        provider = _get_provider(request)
+        ai_plan, duration_ms = generate_validated_plan(
+            provider=provider,
+            founder=founder,
+            tasks=tasks,
+            available_minutes=available_minutes,
+            context_note=payload.context_note,
+            prior_plan=prior_plan,
+            goals=goals,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except AIProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AIResponseMalformedError:
+        raise HTTPException(status_code=502, detail="Invalid AI response. Retry with a shorter request.") from None
+
+    try:
+        ai_plan = constrain_adaptive_plan(ai_plan, tasks, available_minutes, prior_plan)
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="The planner returned an inconsistent revision. Retry with a shorter request.") from exc
+
+    change_summary = summarize_progress_changes(prior_plan, recorded_snapshot, available_minutes)
+    with db_session(request.app.state.settings.db_path) as conn:
+        current_approved = repository.get_latest_plan_by_status(conn, founder_id, "approved")
+        if not current_approved or current_approved.id != prior_plan.id:
+            raise HTTPException(status_code=409, detail="The approved plan changed during replanning. Try again.")
+        if repository.get_latest_plan_by_status(conn, founder_id, "proposed"):
+            raise HTTPException(status_code=409, detail="Another proposal was created during replanning. Review it first.")
+        if repository.snapshot_task_progress(conn, founder_id) != recorded_snapshot:
+            raise HTTPException(status_code=409, detail="Task progress changed during replanning. Try again to use the latest state.")
+        return repository.create_proposed_plan(
+            conn=conn,
+            founder_id=founder_id,
+            available_minutes=available_minutes,
+            ai_plan=ai_plan,
+            ai_provider=provider.provider_name,
+            ai_model=provider.model_name,
+            generation_duration_ms=duration_ms,
+            revision_number=prior_plan.revision_number + 1,
+            revision_of_plan_id=prior_plan.id,
+            change_summary=change_summary,
+            progress_snapshot=recorded_snapshot,
         )
 
 

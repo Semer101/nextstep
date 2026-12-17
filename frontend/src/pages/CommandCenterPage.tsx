@@ -100,9 +100,12 @@ export function CommandCenterPage({
     <div className="space-y-10">
       {/* Welcome */}
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ash">
-          {founder.business_name}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ash">
+            {founder.business_name}
+          </p>
+          {founder.business_name.toLowerCase().includes("demo") && <Tag>Fictional demo data</Tag>}
+        </div>
         <h1 className="ns-display mt-2 text-4xl sm:text-5xl">
           {greeting()}.
         </h1>
@@ -110,6 +113,25 @@ export function CommandCenterPage({
           Here&apos;s where your business stands today.
         </p>
       </div>
+
+      {founder.business_name.toLowerCase().includes("demo") && (
+        <Card flat className="!bg-taupe/50">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-ink">A quick tour for reviewers</p>
+              <p className="mt-1 text-xs leading-relaxed text-smoke">
+                Explore the seeded proposals and approval flow without configuring an AI provider.
+                Live plan, research, and writing generation needs Ollama or an API provider.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => onNavigate("tasks")}>Tasks</Button>
+              <Button variant="secondary" onClick={() => onNavigate("workflows")}>Review proposals</Button>
+              <Button variant="secondary" onClick={() => onNavigate("progress")}>Progress</Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Business overview */}
       <Card flat className="!p-0">

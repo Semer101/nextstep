@@ -91,7 +91,7 @@ export function MarketResearch({ founderId, executions, refresh, openWorkflows }
           <SectionTitle>{key === "evidence" ? "Retrieved evidence" : "Potential competitors to verify"}</SectionTitle>
           {!out[key].length && <p>No candidates identified in the excerpts.</p>}
           {out[key].map((q, i) => <blockquote key={i} className="mt-2 border-l-2 border-stone pl-3">
-            {q.quote} <a className="text-violet" href={"#market-" + q.source_id}>[{q.source_id}]</a>
+            {q.quote} <a className="text-olive-deep underline" href={"#market-" + q.source_id}>[{q.source_id}]</a>
           </blockquote>)}
         </div>)}
         <p className="text-sm text-graphite">The following AI interpretations and suggestions are unverified. Test them before acting.</p>
@@ -110,7 +110,7 @@ export function MarketResearch({ founderId, executions, refresh, openWorkflows }
         <SectionTitle>Supporting sources</SectionTitle>
         <p className="text-sm text-graphite">Tavily search excerpts only. Original pages were not independently inspected. Check the context before approval.</p>
         {out.sources.map(s => <div key={s.id} id={"market-" + s.id} className="break-words rounded-input bg-taupe p-4 text-sm">
-          <a className="text-violet underline" href={s.url} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}</a>
+          <a className="text-olive-deep underline" href={s.url} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}</a>
           <p className="my-1 break-all">{s.url}</p>
           <p className="mb-2 text-smoke">Retrieved {s.retrieved_at.slice(0, 10)} UTC</p>
           <p>{s.excerpt}</p>

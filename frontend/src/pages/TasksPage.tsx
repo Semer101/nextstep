@@ -34,6 +34,7 @@ const EMPTY_FORM: TaskCreate = {
   urgency: "medium",
   dependencies: "",
   status: "todo",
+  is_delayed: false,
 };
 
 export function TasksPage({
@@ -80,6 +81,7 @@ export function TasksPage({
       urgency: task.urgency,
       dependencies: task.dependencies,
       status: task.status,
+      is_delayed: task.is_delayed,
     });
   }
 
@@ -135,7 +137,7 @@ export function TasksPage({
       !searchQuery.trim() ||
       t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || t.status === statusFilter;
+    const matchesStatus = statusFilter === "all" || (statusFilter === "delayed" ? t.is_delayed : t.status === statusFilter);
     const matchesImp = importanceFilter === "all" || t.importance === importanceFilter;
     return matchesQuery && matchesStatus && matchesImp;
   });
@@ -143,7 +145,6 @@ export function TasksPage({
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Workspace"
         title="Tasks & Goals"
         description="Define business goals and organize tasks with priorities, deadlines, and dependencies."
       />
@@ -170,7 +171,7 @@ export function TasksPage({
             aria-label="Goal target date"
             className="ns-input sm:w-44"
           />
-          <Button type="submit" variant="secondary" disabled={savingGoal} className="sm:w-auto">
+          <Button type="submit" variant="secondary" loading={savingGoal} className="sm:w-auto">
             {savingGoal ? "Adding…" : "Add goal"}
           </Button>
         </form>
@@ -307,10 +308,20 @@ export function TasksPage({
               <input
                 value={form.dependencies}
                 onChange={(e) => setForm({ ...form, dependencies: e.target.value })}
-                placeholder="e.g. Depends on supplier pricing"
+                placeholder="e.g. Task #12 or exact prerequisite title"
                 className="ns-input"
               />
             </Field>
+
+            <label className="flex items-center gap-2 text-sm text-graphite">
+              <input
+                type="checkbox"
+                checked={form.is_delayed ?? false}
+                onChange={(e) => setForm({ ...form, is_delayed: e.target.checked })}
+                className="h-4 w-4 accent-olive"
+              />
+              This task is delayed
+            </label>
 
             <Field label="Status">
               <select
@@ -332,7 +343,7 @@ export function TasksPage({
             </p>
           )}
 
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" loading={submitting}>
             <Plus className="h-4 w-4" />
             {submitting ? "Saving…" : editingId !== null ? "Save changes" : "Add task"}
           </Button>
@@ -362,6 +373,7 @@ export function TasksPage({
           <option value="in_progress">In progress</option>
           <option value="completed">Completed</option>
           <option value="blocked">Blocked</option>
+          <option value="delayed">Delayed</option>
         </select>
         <select
           value={importanceFilter}
@@ -394,6 +406,7 @@ export function TasksPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <h4 className="text-[15px] font-medium text-ink">{task.title}</h4>
                   <TaskStatusBadge status={task.status} />
+                  {task.is_delayed && <span className="rounded-full border border-olive/30 bg-olive/10 px-2 py-0.5 text-[10px] font-medium text-olive">Delayed</span>}
                 </div>
                 {task.description && (
                   <p className="text-sm leading-relaxed text-smoke">{task.description}</p>

@@ -47,6 +47,7 @@ class TaskCreate(BaseModel):
     urgency: UrgencyLevel = "medium"
     dependencies: str = Field(default="", max_length=400)
     status: TaskStatus = "todo"
+    is_delayed: bool = False
 
 
 class TaskUpdate(BaseModel):
@@ -58,6 +59,7 @@ class TaskUpdate(BaseModel):
     urgency: Optional[UrgencyLevel] = None
     dependencies: Optional[str] = Field(None, max_length=400)
     status: Optional[TaskStatus] = None
+    is_delayed: Optional[bool] = None
 
 
 class TaskOut(BaseModel):
@@ -71,6 +73,7 @@ class TaskOut(BaseModel):
     urgency: UrgencyLevel
     dependencies: str
     status: TaskStatus
+    is_delayed: bool = False
     created_at: str
     updated_at: str
 
@@ -81,6 +84,7 @@ class PlanItemOut(BaseModel):
     task_id: int
     task_title: str
     task_status: TaskStatus
+    task_is_delayed: bool = False
     task_estimated_minutes: int
     suggested_order: int
     allocated_minutes: int
@@ -127,6 +131,10 @@ class PlanOut(BaseModel):
     ai_provider: str
     ai_model: str
     generation_duration_ms: Optional[int]
+    revision_number: int = 1
+    revision_of_plan_id: Optional[int] = None
+    change_summary: list[str] = Field(default_factory=list)
+    progress_snapshot: list[dict[str, object]] = Field(default_factory=list)
     items: list[PlanItemOut]
 
 

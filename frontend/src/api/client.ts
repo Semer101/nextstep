@@ -115,6 +115,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  replanFromProgress: (
+    founderId: number,
+    payload: { context_note?: string; available_minutes_override?: number }
+  ) =>
+    request<Plan>(`/api/founders/${founderId}/plans/replan`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updatePlanItems: (
     planId: number,
     items: Array<

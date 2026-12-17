@@ -103,8 +103,8 @@ def create_task(conn: sqlite3.Connection, founder_id: int, data: TaskCreate) -> 
         """
         INSERT INTO tasks (
             founder_id, title, description, deadline, estimated_minutes,
-            importance, urgency, dependencies, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            importance, urgency, dependencies, status, is_delayed, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             founder_id,
@@ -116,6 +116,7 @@ def create_task(conn: sqlite3.Connection, founder_id: int, data: TaskCreate) -> 
             data.urgency,
             data.dependencies.strip(),
             data.status,
+            1 if data.is_delayed else 0,
             now,
             now,
         ),
@@ -165,6 +166,7 @@ def _load_plan_items(conn: sqlite3.Connection, plan_id: int) -> list[PlanItemOut
             pi.task_id,
             t.title AS task_title,
             t.status AS task_status,
+            t.is_delayed AS task_is_delayed,
             t.estimated_minutes AS task_estimated_minutes,
             pi.suggested_order,
             pi.allocated_minutes,
@@ -184,6 +186,7 @@ def _load_plan_items(conn: sqlite3.Connection, plan_id: int) -> list[PlanItemOut
             task_id=r["task_id"],
             task_title=r["task_title"],
             task_status=r["task_status"],
+            task_is_delayed=bool(r["task_is_delayed"]),
             task_estimated_minutes=r["task_estimated_minutes"],
             suggested_order=r["suggested_order"],
             allocated_minutes=r["allocated_minutes"],
@@ -211,8 +214,26 @@ def _row_to_plan(conn: sqlite3.Connection, row: sqlite3.Row) -> PlanOut:
         ai_provider=row["ai_provider"],
         ai_model=row["ai_model"],
         generation_duration_ms=row["generation_duration_ms"],
+        revision_number=row["revision_number"],
+        revision_of_plan_id=row["revision_of_plan_id"],
+        change_summary=json.loads(row["change_summary_json"] or "[]"),
+        progress_snapshot=json.loads(row["progress_snapshot_json"] or "[]"),
         items=_load_plan_items(conn, row["id"]),
     )
+
+
+def snapshot_task_progress(conn: sqlite3.Connection, founder_id: int) -> list[dict[str, object]]:
+    """Capture task state as factual input for a plan revision."""
+    rows = conn.execute(
+        """SELECT id AS task_id, title, status, is_delayed, deadline, dependencies,
+                  estimated_minutes, updated_at
+           FROM tasks WHERE founder_id = ? ORDER BY id""",
+        (founder_id,),
+    ).fetchall()
+    return [
+        {**dict(row), "is_delayed": bool(row["is_delayed"])}
+        for row in rows
+    ]
 
 
 def create_proposed_plan(
@@ -223,18 +244,24 @@ def create_proposed_plan(
     ai_provider: str,
     ai_model: str,
     generation_duration_ms: int,
+    revision_number: int = 1,
+    revision_of_plan_id: Optional[int] = None,
+    change_summary: Optional[list[str]] = None,
+    progress_snapshot: Optional[list[dict[str, object]]] = None,
 ) -> PlanOut:
     """Persist a newly generated plan strictly in 'proposed' status."""
     now = utc_now_iso()
     total_minutes = sum(item.allocated_minutes for item in ai_plan.items if not item.is_deferred)
 
+    snapshot = progress_snapshot if progress_snapshot is not None else snapshot_task_progress(conn, founder_id)
     cursor = conn.execute(
         """
         INSERT INTO plans (
             founder_id, created_at, status, total_estimated_minutes,
             available_minutes_snapshot, assumptions_json, clarifications_json,
-            blockers_json, summary, ai_provider, ai_model, generation_duration_ms
-        ) VALUES (?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            blockers_json, summary, ai_provider, ai_model, generation_duration_ms,
+            revision_number, revision_of_plan_id, change_summary_json, progress_snapshot_json
+        ) VALUES (?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             founder_id,
@@ -248,6 +275,10 @@ def create_proposed_plan(
             ai_provider,
             ai_model,
             generation_duration_ms,
+            revision_number,
+            revision_of_plan_id,
+            json.dumps(change_summary or []),
+            json.dumps(snapshot),
         ),
     )
     plan_id = cursor.lastrowid
@@ -314,6 +345,25 @@ def update_proposed_plan_items(
         if item.task_id not in valid_task_ids:
             raise ValueError(f"Task {item.task_id} does not belong to founder {plan.founder_id}.")
 
+    if plan.revision_of_plan_id is not None:
+        completed_ids = {
+            r["id"] for r in conn.execute(
+                "SELECT id FROM tasks WHERE founder_id = ? AND status = 'completed'",
+                (plan.founder_id,),
+            ).fetchall()
+        }
+        submitted_ids = {item.task_id for item in items}
+        existing_ids = {item.task_id for item in plan.items}
+        missing_completed = completed_ids & existing_ids - submitted_ids
+        if missing_completed:
+            raise ValueError(
+                "Completed tasks must remain in an adaptive revision: "
+                + ", ".join(f"#{task_id}" for task_id in sorted(missing_completed))
+            )
+        for item in items:
+            if item.task_id in completed_ids and (item.allocated_minutes != 0 or item.is_deferred):
+                raise ValueError(f"Completed task #{item.task_id} must remain unscheduled with zero minutes.")
+
     conn.execute("DELETE FROM plan_items WHERE plan_id = ?", (plan_id,))
     sorted_items = sorted(items, key=lambda x: x.suggested_order)
     for idx, item in enumerate(sorted_items, start=1):
@@ -352,6 +402,12 @@ def approve_plan(conn: sqlite3.Connection, plan_id: int) -> PlanOut:
         )
     if not plan.items:
         raise ValueError("Cannot approve an empty plan with no tasks.")
+    if plan.revision_of_plan_id is not None:
+        current_snapshot = snapshot_task_progress(conn, plan.founder_id)
+        if current_snapshot != plan.progress_snapshot:
+            raise ValueError(
+                "Task progress changed after this revision was proposed. Replan from the latest state before approval."
+            )
 
     now = utc_now_iso()
     conn.execute(
