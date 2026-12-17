@@ -81,7 +81,7 @@ export function WorkflowsPage({
       <PageHeader
         eyebrow="Workspace"
         title="Workflows & approvals"
-        description="Lifecycle: PENDING → PROPOSED → APPROVED/REJECTED → EXECUTED. Editing any proposal increments its version and requires re-approval. Nothing executes without your explicit decision."
+        description="Lifecycle: PENDING → PROPOSED → APPROVED/REJECTED → EXECUTED. Edits require re-approval. Market reports and follow-ups are read-only. Nothing executes without your explicit decision."
       />
 
       {error && (

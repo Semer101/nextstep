@@ -1,3 +1,7 @@
+## Local demonstration
+
+See [the demo checklist](DEMO_CHECKLIST.md) for the single-server launch, live integration prerequisites and fallback walkthrough. Keep an existing private backend/.env intact.
+
 ## Phase 1 authentication update
 
 Run these PowerShell commands from the repository root for local setup.
@@ -9,7 +13,7 @@ npm.cmd --prefix frontend ci
 ```
 
 Start the API with `backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000`.
-In a second terminal run `npm.cmd --prefix frontend run dev`. Open the Vite URL, create an
+If using backend/.env, add `--env-file backend/.env` to the API command. In a second terminal run `npm.cmd --prefix frontend run dev`. Open the Vite URL, create an
 account with a 12-128 character password, then create a profile or load the private demo.
 Use the Vite proxy for local API requests. No additional secrets are required.
 
@@ -56,7 +60,7 @@ ollama serve
 ```
 
 - **Model:** `qwen2.5:3b` (Apache 2.0 license, ~2 GB quantized, runs on 8+ GB RAM laptops without paid API credits).
-- **Configurable:** Set `OLLAMA_MODEL` or `OLLAMA_BASE_URL` in `backend/.env` (copy from [backend/.env.example](backend/.env.example)).
+- **Configurable:** Set `OLLAMA_MODEL` or `OLLAMA_BASE_URL` in `backend/.env` (use [backend/.env.example](backend/.env.example) as a reference only).
 
 ## 2. Backend Setup
 
@@ -73,8 +77,8 @@ Health check: `http://127.0.0.1:8000/api/health`
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
 Open `http://localhost:5173`.
