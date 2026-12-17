@@ -2,11 +2,14 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import auth, telegram
 from .config import Settings, get_settings
 from .database import init_db
 from .routes import assistants, demo, founders, goals, knowledge, plans, tasks, workflows
@@ -33,14 +36,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(founders.router)
-    app.include_router(goals.router)
-    app.include_router(tasks.router)
-    app.include_router(plans.router)
-    app.include_router(knowledge.router)
-    app.include_router(assistants.router)
-    app.include_router(workflows.router)
-    app.include_router(demo.router)
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith("/api/auth/"):
+            return JSONResponse({"detail": "Check the email and password."}, status_code=422)
+        return await request_validation_exception_handler(request, exc)
+
+    @app.middleware("http")
+    async def secure_response(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
+
+    app.include_router(auth.router)
+    app.include_router(telegram.hooks)
+    app.include_router(telegram.router, dependencies=[Depends(auth.protect_workspace)])
+    for module in (founders, goals, tasks, plans, knowledge, assistants, workflows, demo):
+        app.include_router(module.router, dependencies=[Depends(auth.protect_workspace)])
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -57,9 +71,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/{full_path:path}", include_in_schema=False)
         def serve_frontend(full_path: str):
-            candidate = frontend_dist / full_path
-            if full_path and candidate.is_file():
-                return FileResponse(candidate)
+            # Only StaticFiles above resolves client-supplied paths.
+            if full_path.startswith("api/"):
+                return JSONResponse({"detail": "Not found."}, status_code=404)
             return FileResponse(frontend_dist / "index.html")
 
     return app

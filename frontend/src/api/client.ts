@@ -15,10 +15,22 @@ import type {
   WorkflowExecution,
 } from "../types";
 
+export type TelegramPrefs = { timezone: string; daily: string | null; reminder: string | null };
+export type TelegramStatus = {
+  enabled: boolean; scheduler: boolean; username: string; preferences: TelegramPrefs | null;
+};
+const telegramPath = (id: number) => `/api/founders/${id}/telegram`;
+
+type Session = { email: string; csrf: string };
+let csrf = "";
+export function setCsrf(token: string) { csrf = token; }
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: {
       "Content-Type": "application/json",
+      "X-NextStep": "1",
+      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       ...(options?.headers ?? {}),
     },
     ...options,
@@ -34,7 +46,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     } catch {
       // Ignore JSON parse failure on error body
     }
-    throw new Error(message);
+    if (res.status === 401 && !url.startsWith("/api/auth/login")) {
+      window.dispatchEvent(new Event("session-expired"));
+    }
+    throw Object.assign(new Error(message), { status: res.status });
   }
 
   if (res.status === 204) {
@@ -44,6 +59,26 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  liveResearch: (id: number, brief: Record<string, string>) =>
+    request<WorkflowExecution>(`/api/founders/${id}/assistants/market`, {
+      method: "POST", body: JSON.stringify(brief),
+    }),
+  proposeFinding: (id: number, report: number, kind: "task" | "goal", section: string, index: number) =>
+    request<WorkflowExecution>(`/api/founders/${id}/assistants/market/${report}/actions`, {
+      method: "POST", body: JSON.stringify({ kind, section, index }),
+    }),
+  telegram: (id: number) => request<TelegramStatus>(telegramPath(id)),
+  linkTelegram: (id: number) =>
+    request<{ code: string; expires: number }>(telegramPath(id) + "/link", { method: "POST" }),
+  disconnectTelegram: (id: number) => request<void>(telegramPath(id), { method: "DELETE" }),
+  saveTelegram: (id: number, prefs: TelegramPrefs) =>
+    request<TelegramPrefs>(telegramPath(id), { method: "PUT", body: JSON.stringify(prefs) }),
+  me: () => request<Session>("/api/auth/me"),
+  authenticate: (register: boolean, email: string, password: string) =>
+    request<Session>(register ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST", body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   health: () =>
     request<{ status: string; ai_provider: string; ai_model: string }>("/api/health"),
 

@@ -40,9 +40,8 @@ def generate_plan(
         tasks = repository.list_tasks(conn, founder_id)
 
     available_minutes = payload.available_minutes_override or founder.available_minutes_per_day
-    provider = _get_provider(request)
-
     try:
+        provider = _get_provider(request)
         ai_plan, duration_ms = generate_validated_plan(
             provider=provider,
             founder=founder,
@@ -55,7 +54,7 @@ def generate_plan(
     except AIProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except AIResponseMalformedError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail="Invalid AI response. Retry with a shorter request.") from None
 
     with db_session(request.app.state.settings.db_path) as conn:
         return repository.create_proposed_plan(

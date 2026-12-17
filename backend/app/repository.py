@@ -65,13 +65,19 @@ def create_founder(conn: sqlite3.Connection, data: FounderCreate) -> FounderOut:
     return _row_to_founder(row)
 
 
-def list_founders(conn: sqlite3.Connection) -> list[FounderOut]:
-    rows = conn.execute("SELECT * FROM founders ORDER BY id DESC").fetchall()
+def list_founders(conn: sqlite3.Connection, account_id: int) -> list[FounderOut]:
+    rows = conn.execute(
+        """SELECT f.*, o.is_demo FROM founders f JOIN ownership o ON o.founder_id=f.id
+           WHERE o.account_id=? ORDER BY f.id DESC""", (account_id,)
+    ).fetchall()
     return [_row_to_founder(r) for r in rows]
 
 
 def get_founder(conn: sqlite3.Connection, founder_id: int) -> Optional[FounderOut]:
-    row = conn.execute("SELECT * FROM founders WHERE id = ?", (founder_id,)).fetchone()
+    row = conn.execute(
+        """SELECT f.*, COALESCE(o.is_demo,0) AS is_demo FROM founders f
+           LEFT JOIN ownership o ON o.founder_id=f.id WHERE f.id=?""", (founder_id,)
+    ).fetchone()
     return _row_to_founder(row) if row else None
 
 
@@ -752,6 +758,8 @@ def edit_workflow_execution(
     if ex.status in ("EXECUTED", "REJECTED"):
         raise ValueError(f"Cannot edit workflow execution in '{ex.status}' status.")
 
+    if ex.workflow_key in ("market_report", "market_action"):
+        raise ValueError("Evidence and derived actions are read-only. Reject and propose again.")
     new_version = ex.proposal_version + 1
     conn.execute(
         """
@@ -792,7 +800,7 @@ def approve_workflow_execution(
             f"Cannot approve workflow execution in '{ex.status}' status. Must be 'PROPOSED'."
         )
     now = utc_now_iso()
-    conn.execute(
+    updated = conn.execute(
         """
         UPDATE workflow_executions
         SET status = 'APPROVED',
@@ -800,10 +808,12 @@ def approve_workflow_execution(
             human_decision = 'approved',
             decision_notes = ?,
             reviewed_at = ?
-        WHERE id = ?
+        WHERE id = ? AND status = ? AND proposal_version = ?
         """,
-        (notes.strip() if notes else None, now, execution_id),
+        (notes.strip() if notes else None, now, execution_id, ex.status, ex.proposal_version),
     )
+    if not updated.rowcount:
+        raise ValueError("The workflow changed. Refresh and review it again.")
     return get_workflow_execution(conn, execution_id)
 
 
@@ -816,7 +826,7 @@ def reject_workflow_execution(
     if ex.status not in ("PROPOSED", "PENDING", "APPROVED"):
         raise ValueError(f"Cannot reject workflow execution in '{ex.status}' status.")
     now = utc_now_iso()
-    conn.execute(
+    updated = conn.execute(
         """
         UPDATE workflow_executions
         SET status = 'REJECTED',
@@ -824,10 +834,12 @@ def reject_workflow_execution(
             human_decision = 'rejected',
             decision_notes = ?,
             reviewed_at = ?
-        WHERE id = ?
+        WHERE id = ? AND status = ? AND proposal_version = ?
         """,
-        (notes.strip() if notes else None, now, execution_id),
+        (notes.strip() if notes else None, now, execution_id, ex.status, ex.proposal_version),
     )
+    if not updated.rowcount:
+        raise ValueError("The workflow changed. Refresh and review it again.")
     return get_workflow_execution(conn, execution_id)
 
 

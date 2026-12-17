@@ -57,7 +57,7 @@ class OllamaProvider(AIPlannerProvider):
                 response = client.post(url, json=payload)
         except httpx.ConnectError as exc:
             raise AIProviderUnavailableError(
-                f"Cannot connect to local Ollama server at {self.base_url}. "
+                "Cannot connect to local Ollama server. "
                 f"Start Ollama ('ollama serve') and ensure model '{self.model_name}' is pulled "
                 f"('ollama pull {self.model_name}')."
             ) from exc
@@ -66,16 +66,16 @@ class OllamaProvider(AIPlannerProvider):
                 f"Ollama request timed out after {self.timeout_seconds}s for model '{self.model_name}'."
             ) from exc
         except httpx.HTTPError as exc:
-            raise AIProviderUnavailableError(f"Ollama HTTP error: {exc}") from exc
+            raise AIProviderUnavailableError("Ollama HTTP request failed.") from exc
 
         if response.status_code == 404:
             raise AIProviderUnavailableError(
-                f"Ollama model '{self.model_name}' not found at {self.base_url}. "
+                f"Ollama model '{self.model_name}' not found. "
                 f"Pull it locally with: ollama pull {self.model_name}"
             )
-        if response.status_code >= 400:
+        if response.status_code >= 300:
             raise AIProviderUnavailableError(
-                f"Ollama returned status {response.status_code}: {response.text[:300]}"
+                f"Ollama returned status {response.status_code}."
             )
 
         try:
@@ -83,7 +83,7 @@ class OllamaProvider(AIPlannerProvider):
             content = data["message"]["content"]
         except (ValueError, KeyError, TypeError) as exc:
             raise AIResponseMalformedError(
-                f"Unexpected Ollama response envelope: {response.text[:300]}"
+                "Unexpected Ollama response envelope."
             ) from exc
 
         if not isinstance(content, str) or not content.strip():
@@ -126,14 +126,14 @@ class OpenAICompatibleProvider(AIPlannerProvider):
                 response = client.post(url, json=payload, headers=headers)
         except httpx.ConnectError as exc:
             raise AIProviderUnavailableError(
-                f"Cannot connect to AI provider at {self.base_url}."
+                "Cannot connect to the configured AI provider."
             ) from exc
         except httpx.TimeoutException as exc:
             raise AIProviderUnavailableError(
                 f"AI provider request timed out after {self.timeout_seconds}s for model '{self.model_name}'."
             ) from exc
         except httpx.HTTPError as exc:
-            raise AIProviderUnavailableError(f"AI provider HTTP error: {exc}") from exc
+            raise AIProviderUnavailableError("AI provider HTTP request failed.") from exc
 
         if response.status_code in (401, 403):
             raise AIProviderUnavailableError(
@@ -142,11 +142,11 @@ class OpenAICompatibleProvider(AIPlannerProvider):
             )
         if response.status_code == 404:
             raise AIProviderUnavailableError(
-                f"AI model '{self.model_name}' not found at {self.base_url}."
+                "Configured AI model not found."
             )
-        if response.status_code >= 400:
+        if response.status_code >= 300:
             raise AIProviderUnavailableError(
-                f"AI provider returned status {response.status_code}: {response.text[:300]}"
+                f"AI provider returned status {response.status_code}."
             )
 
         try:
@@ -154,7 +154,7 @@ class OpenAICompatibleProvider(AIPlannerProvider):
             content = data["choices"][0]["message"]["content"]
         except (ValueError, KeyError, TypeError, IndexError) as exc:
             raise AIResponseMalformedError(
-                f"Unexpected AI provider response envelope: {response.text[:300]}"
+                "Unexpected AI provider response envelope."
             ) from exc
 
         if not isinstance(content, str) or not content.strip():

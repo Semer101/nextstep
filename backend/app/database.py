@@ -18,6 +18,59 @@ CREATE TABLE IF NOT EXISTS founders (
     created_at TEXT NOT NULL
 );
 
+-- Additive authentication migration. No automatic ownership for legacy profiles.
+CREATE TABLE IF NOT EXISTS accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ownership (
+    founder_id INTEGER PRIMARY KEY REFERENCES founders(id) ON DELETE CASCADE,
+    account_id INTEGER NOT NULL REFERENCES accounts(id),
+    is_demo INTEGER NOT NULL DEFAULT 0 CHECK(is_demo IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS owner_lookup ON ownership(account_id);
+CREATE UNIQUE INDEX IF NOT EXISTS one_demo ON ownership(account_id) WHERE is_demo=1;
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    bucket TEXT NOT NULL,
+    attempted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attempts_lookup ON auth_attempts(bucket);
+
+CREATE TABLE IF NOT EXISTS market_requests (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    requested_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS telegram_tokens (
+    founder_id INTEGER PRIMARY KEY REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_links (
+    founder_id INTEGER PRIMARY KEY REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    chat_id INTEGER NOT NULL UNIQUE,
+    timezone TEXT NOT NULL DEFAULT 'UTC',
+    daily TEXT,
+    reminder TEXT
+);
+CREATE TABLE IF NOT EXISTS telegram_updates (
+    update_id INTEGER PRIMARY KEY,
+    received_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS telegram_deliveries (
+    founder_id INTEGER NOT NULL REFERENCES ownership(founder_id) ON DELETE CASCADE,
+    local_day TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    state TEXT NOT NULL,
+    PRIMARY KEY(founder_id, local_day, kind)
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     founder_id INTEGER NOT NULL,
@@ -156,6 +209,8 @@ CREATE TABLE IF NOT EXISTS assistant_drafts (
 
 
 DEFAULT_WORKFLOW_DEFINITIONS = [
+    ("market_report", "Market research report", "research", "Save reviewed evidence and analysis.", 1),
+    ("market_action", "Research follow-up", "research", "Create a reviewed task or goal.", 1),
     (
         "planning_proposal",
         "Daily Action Plan Proposal",

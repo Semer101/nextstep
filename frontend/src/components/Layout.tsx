@@ -40,7 +40,7 @@ const INSIGHTS_NAV: Array<{ id: NavPage; label: string; icon: typeof LayoutDashb
 ];
 
 function isDemoFounder(founder: Founder | null): boolean {
-  return !!founder && founder.business_name.toLowerCase().includes("demo");
+  return founder?.is_demo === true;
 }
 
 export function Layout({

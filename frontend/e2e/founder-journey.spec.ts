@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Email").fill(`founder-${Date.now()}@example.org`);
+  await page.getByLabel("Password").fill("test-only-passphrase");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+});
+
 test.describe("NextStep Critical Founder Journeys", () => {
   test("founder setup, goal & task creation, knowledge search, and progress", async ({ page }) => {
-    await page.goto("/");
 
     // 1. Founder Setup
     await page.getByRole("button", { name: /Founder Setup/i }).click();
@@ -40,13 +48,12 @@ test.describe("NextStep Critical Founder Journeys", () => {
 
     // 4. Progress Overview
     await page.getByRole("button", { name: /Progress & Time Saved/i }).click();
-    await expect(page.getByText(/Remaining/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Remaining", exact: true })).toBeVisible();
   });
 
-  test("AI planning, plan review & approval, and workflow proposal approval", async ({ page }) => {
-    await page.goto("/");
+  test("demo workspace and proposed plan generation", async ({ page }) => {
     await page.getByRole("button", { name: /Load Atelier Nord demo/i }).first().click();
-    await expect(page.getByText(/Atelier Nord/i)).toBeVisible();
+    await expect(page.getByLabel("Active workspace")).toContainText("Atelier Nord (Demo)");
 
     // Deterministic AI plan generation endpoint mock for E2E without requiring Ollama
     await page.route("**/api/founders/*/plans/generate", async (route) => {
@@ -91,4 +98,16 @@ test.describe("NextStep Critical Founder Journeys", () => {
     await page.getByRole("button", { name: /Generate Proposed Plan/i }).click();
     await expect(page.getByText(/Proposed daily plan generated/i)).toBeVisible();
   });
+});
+
+test("session survives reload and logout requires a fresh login", async ({ page }) => {
+  const email = await page.getByText(/@example.org/).innerText();
+  await page.reload();
+  await expect(page.getByText(email)).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Founder Setup" })).toHaveCount(0);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("test-only-passphrase");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(email)).toBeVisible();
 });

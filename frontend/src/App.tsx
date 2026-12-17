@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api/client";
 import { Layout } from "./components/Layout";
 import { AssistantsPage } from "./pages/AssistantsPage";
 import { CommandCenterPage } from "./pages/CommandCenterPage";
 import { KnowledgeBasePage } from "./pages/KnowledgeBasePage";
 import { ProgressPage } from "./pages/ProgressPage";
+import { TelegramPanel } from "./components/TelegramPanel";
 import { SetupPage } from "./pages/SetupPage";
 import { TasksPage } from "./pages/TasksPage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
@@ -41,9 +42,12 @@ export function App() {
   const [activePage, setActivePage] = useState<NavPage>("command_center");
   const [seedingDemo, setSeedingDemo] = useState(false);
 
+  const targetWorkspace = useRef<number | null>(null);
+  const [switchError, setSwitchError] = useState(false);
   const activeFounder = founders.find((f) => f.id === activeFounderId) ?? null;
 
   const loadFounderWorkspace = useCallback(async (founderId: number) => {
+    if (targetWorkspace.current !== founderId) return;
     const [goalList, taskList, planList, docList, draftList, execList, metrics] =
       await Promise.all([
         api.listGoals(founderId),
@@ -54,6 +58,10 @@ export function App() {
         api.listWorkflowExecutions(founderId),
         api.getTimeSaved(founderId),
       ]);
+    // Commit the selection and its data together. Ignore late results from older workspaces.
+    if (targetWorkspace.current !== founderId) return;
+    setActiveFounderId(founderId);
+    setSwitchError(false);
     setGoals(goalList);
     setTasks(taskList);
     setPlans(planList);
@@ -69,13 +77,12 @@ export function App() {
         api.listFounders(),
         api.listWorkflowDefinitions(),
       ]);
-      setFounders(list);
-      setWorkflowDefinitions(defs);
       const targetId = preferredId ?? list[0]?.id ?? null;
-      setActiveFounderId(targetId);
+      targetWorkspace.current = targetId;
       if (targetId !== null) {
         await loadFounderWorkspace(targetId);
       } else {
+        setActiveFounderId(null);
         setGoals([]);
         setTasks([]);
         setPlans([]);
@@ -84,25 +91,36 @@ export function App() {
         setWorkflowExecutions([]);
         setTimeSaved(null);
       }
+      if (targetWorkspace.current === targetId) {
+        setFounders(list);
+        setWorkflowDefinitions(defs);
+      }
     },
     [loadFounderWorkspace]
   );
 
   useEffect(() => {
-    void refreshFounders();
+    void refreshFounders().catch(() => setSwitchError(true));
   }, [refreshFounders]);
 
   async function handleSelectFounder(id: number) {
-    setActiveFounderId(id);
-    await loadFounderWorkspace(id);
+    targetWorkspace.current = id;
+    try {
+      await loadFounderWorkspace(id);
+    } catch {
+      if (targetWorkspace.current === id) {
+        targetWorkspace.current = activeFounderId;
+        setSwitchError(true);
+      }
+    }
   }
 
   async function handleSeedDemo() {
     setSeedingDemo(true);
     try {
       const demoFounder = await api.seedDemo();
-      await refreshFounders(demoFounder.id);
       setActivePage("command_center");
+      await refreshFounders(demoFounder.id);
     } finally {
       setSeedingDemo(false);
     }
@@ -303,6 +321,7 @@ export function App() {
       onNavigate={setActivePage}
       pendingReviewCount={proposedPlans.length + proposedExecs.length}
     >
+      {switchError && <p role="alert">Unable to load the workspace. Refresh to retry.</p>}
       {activePage === "command_center" && (
         <CommandCenterPage
           founder={activeFounder}
@@ -316,6 +335,7 @@ export function App() {
       )}
       {activePage === "tasks" && (
         <TasksPage
+          key={activeFounderId}
           founder={activeFounder}
           goals={goals}
           tasks={tasks}
@@ -329,6 +349,9 @@ export function App() {
       )}
       {activePage === "assistants" && (
         <AssistantsPage
+          key={activeFounderId}
+          executions={workflowExecutions}
+          onRefresh={() => activeFounderId ? loadFounderWorkspace(activeFounderId) : Promise.resolve()}
           founder={activeFounder}
           tasks={tasks}
           knowledgeDocs={knowledgeDocs}
@@ -341,6 +364,7 @@ export function App() {
       )}
       {activePage === "workflows" && (
         <WorkflowsPage
+          key={activeFounderId}
           founder={activeFounder}
           definitions={workflowDefinitions}
           executions={workflowExecutions}
@@ -357,6 +381,7 @@ export function App() {
       )}
       {activePage === "knowledge" && (
         <KnowledgeBasePage
+          key={activeFounderId}
           founder={activeFounder}
           docs={knowledgeDocs}
           drafts={drafts}
@@ -367,6 +392,7 @@ export function App() {
       )}
       {activePage === "progress" && (
         <ProgressPage
+          key={activeFounderId}
           founder={activeFounder}
           tasks={tasks}
           plans={plans}
@@ -383,6 +409,7 @@ export function App() {
           onUpdate={handleUpdateFounder}
         />
       )}
+      {activePage === "setup" && <TelegramPanel key={activeFounder?.id} founder={activeFounder} />}
     </Layout>
   );
 }

@@ -10,6 +10,7 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:15173",
     headless: true,
+    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
   webServer: [
     {
@@ -18,6 +19,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         NEXTSTEP_DB_PATH: e2eDbPath,
+        TAVILY_API_KEY: "",
       },
     },
     {
