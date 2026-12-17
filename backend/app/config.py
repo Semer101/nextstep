@@ -15,10 +15,10 @@ class Settings:
     ollama_model: str
     ai_timeout_seconds: float
     cors_origins: list[str]
-    n8n_webhook_url: str
+    n8n_webhook_url: str = field(repr=False)
     n8n_timeout_seconds: float
     openai_base_url: str = "https://api.openai.com/v1"
-    openai_api_key: str = ""
+    openai_api_key: str = field(default="", repr=False)
     openai_model: str = ""
     frontend_dist: str = ""
     tavily_api_key: str = field(default="", repr=False)

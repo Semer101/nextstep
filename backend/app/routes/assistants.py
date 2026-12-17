@@ -44,13 +44,13 @@ def invoke_research_assistant(
             and doc.founder_id == founder_id
         ]
 
-    provider = _get_provider(request)
     try:
+        provider = _get_provider(request)
         result, _ = run_research_assistant(provider, founder, payload, docs)
     except AIProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except AIResponseMalformedError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail="Invalid AI response. Retry with a shorter request.") from None
 
     with db_session(request.app.state.settings.db_path) as conn:
         return repository.create_workflow_execution(
@@ -86,13 +86,13 @@ def invoke_writing_assistant(
             and doc.founder_id == founder_id
         ]
 
-    provider = _get_provider(request)
     try:
+        provider = _get_provider(request)
         result, _ = run_writing_assistant(provider, founder, payload, docs)
     except AIProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except AIResponseMalformedError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail="Invalid AI response. Retry with a shorter request.") from None
 
     with db_session(request.app.state.settings.db_path) as conn:
         return repository.create_workflow_execution(

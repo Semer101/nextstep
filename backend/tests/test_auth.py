@@ -169,3 +169,31 @@ def test_login_rotates_session_and_csrf(other):
     other.cookies.clear()
     other.cookies.set("__Host-nextstep", old_cookie)
     assert other.get("/api/auth/me").status_code == 401
+
+
+def test_protected_api_matrix(client, other, app):
+    """Exercise every workspace operation in the OpenAPI contract using local test accounts."""
+    fid = client.post("/api/demo/seed").json()["id"]
+    base = f"/api/founders/{fid}"
+    ids = {"founder_id": fid}
+    for key, suffix in (("task", "tasks"), ("goal", "goals"), ("doc", "knowledge"),
+                        ("plan", "plans"), ("execution", "workflows/executions")):
+        ids[key + "_id"] = client.get(f"{base}/{suffix}").json()[0]["id"]
+    public = {"/api/health", "/api/auth/login", "/api/auth/register",
+              "/api/telegram/webhook", "/api/telegram/schedule"}
+    operations = []
+    for path, methods in app.openapi()["paths"].items():
+        if path in public:
+            continue
+        for method in methods:
+            url = path.format(**ids)
+            assert other.request(method, url, json={}).status_code == 401, (method, path)
+            operations.append((method, path, url))
+    register(other)
+    for method, path, url in operations:
+        if method != "get":
+            assert other.request(method, url, json={}, headers={"X-CSRF-Token": "bad"}).status_code == 403, path
+        if "{" in path:
+            assert other.request(method, url, json={}).status_code == 404, (method, path)
+    assert other.get("/api/founders").json() == []
+    assert other.post("/api/demo/reset").status_code == 404

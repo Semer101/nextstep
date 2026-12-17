@@ -123,11 +123,11 @@ class N8nWebhookProvider(AutomationProvider):
             with httpx.Client(timeout=self.timeout_seconds) as client:
                 resp = client.post(self.webhook_url, json=payload)
         except httpx.HTTPError as exc:
-            raise AutomationProviderError(f"Failed to reach n8n webhook: {exc}") from exc
+            raise AutomationProviderError("Failed to reach n8n webhook.") from exc
 
-        if resp.status_code >= 400:
+        if resp.status_code >= 300:
             raise AutomationProviderError(
-                f"n8n webhook returned status {resp.status_code}: {resp.text[:250]}"
+                f"n8n webhook returned status {resp.status_code}."
             )
         ext_id = None
         try:
