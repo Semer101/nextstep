@@ -6,7 +6,8 @@ from typing import Optional
 import httpx
 
 from ..config import Settings
-from ..models import KnowledgeDocCreate, WorkflowExecutionOut
+from ..ai.market import render_report
+from ..models import GoalCreate, TaskCreate, KnowledgeDocCreate, WorkflowExecutionOut
 from .. import repository
 
 
@@ -31,6 +32,25 @@ class LocalWorkflowExecutor(AutomationProvider):
     def dispatch(self, execution: WorkflowExecutionOut) -> tuple[str, Optional[str]]:
         role = execution.assistant_role
         out = execution.ai_output
+
+        if execution.workflow_key == "market_report":
+            doc = repository.create_knowledge_doc(
+                self.conn, execution.founder_id,
+                KnowledgeDocCreate(title="Market research: " + execution.input_data["idea"],
+                                   doc_type="research", content=render_report(out),
+                                   retrieved_at=out["sources"][0]["retrieved_at"],
+                                   tags="market-research,approved,tavily"),
+            )
+            return f"Saved market report and sources to Knowledge Base (Doc #{doc.id}).", None
+
+        if execution.workflow_key == "market_action":
+            details = {"title": out["title"], "description": f"From market report #{out['report_id']}"}
+            if out["kind"] == "task":
+                task = repository.create_task(self.conn, execution.founder_id,
+                                              TaskCreate(**details, estimated_minutes=30))
+                return f"Created task #{task.id}.", None
+            goal = repository.create_goal(self.conn, execution.founder_id, GoalCreate(**details))
+            return f"Created goal #{goal.id}.", None
 
         if role == "research":
             topic = str(execution.input_data.get("topic") or "Research Synthesis")
@@ -131,6 +151,12 @@ def execute_approved_workflow(
     execution = repository.get_workflow_execution(conn, execution_id)
     if not execution:
         raise LookupError("Workflow execution not found.")
+    if execution.workflow_key in ("market_report", "market_action") and not conn.in_transaction:
+        # Serialize the approval check and write for duplicate execute requests.
+        conn.execute("BEGIN IMMEDIATE")
+        execution = repository.get_workflow_execution(conn, execution_id)
+        if not execution:
+            raise LookupError("Workflow execution not found.")
     if execution.status != "APPROVED":
         raise ValueError(
             f"Execution blocked: status is '{execution.status}', expected 'APPROVED'."

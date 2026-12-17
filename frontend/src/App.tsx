@@ -330,6 +330,9 @@ export function App() {
       )}
       {activePage === "assistants" && (
         <AssistantsPage
+          key={activeFounderId}
+          executions={workflowExecutions}
+          onRefresh={() => activeFounderId ? loadFounderWorkspace(activeFounderId) : Promise.resolve()}
           founder={activeFounder}
           tasks={tasks}
           knowledgeDocs={knowledgeDocs}

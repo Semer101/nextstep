@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request
 
 from ..ai.provider import AIProviderUnavailableError, AIResponseMalformedError, build_ai_provider
+from ..ai import market
 from ..ai.research_assistant import run_research_assistant
 from ..ai.writing_assistant import run_writing_assistant
 from ..database import db_session
@@ -114,3 +115,43 @@ def list_drafts(founder_id: int, request: Request) -> list[AssistantDraftOut]:
         if not repository.get_founder(conn, founder_id):
             raise HTTPException(status_code=404, detail="Founder not found.")
         return repository.list_assistant_drafts(conn, founder_id)
+
+
+@router.post("/api/founders/{founder_id}/assistants/market", response_model=WorkflowExecutionOut, status_code=201)
+def live_research(founder_id: int, payload: market.Brief, request: Request):
+    cfg = request.app.state.settings
+    sources = market.search(cfg, request.state.account_id, payload)
+    try:
+        out = market.analyze(_get_provider(request), payload, sources)
+    except AIProviderUnavailableError:
+        raise HTTPException(503, "AI analysis unavailable. No market report created.") from None
+    except (AIResponseMalformedError, ValueError, TypeError, AttributeError, RecursionError):
+        raise HTTPException(502, "Invalid AI response or unsupported citation. No report created.") from None
+    with db_session(cfg.db_path) as db:
+        return repository.create_workflow_execution(
+            db, founder_id, "market_report", "research", payload.model_dump(),
+            "Save market research: " + payload.idea, out, out["assumptions"],
+            "Save search excerpts and AI analysis in this workspace's Knowledge Base.",
+        )
+
+
+@router.post("/api/founders/{founder_id}/assistants/market/{execution_id}/actions",
+             response_model=WorkflowExecutionOut, status_code=201)
+def propose_action(founder_id: int, execution_id: int, payload: market.Action, request: Request):
+    with db_session(request.app.state.settings.db_path) as db:
+        report = repository.get_workflow_execution(db, execution_id)
+        if not report or report.founder_id != founder_id or report.workflow_key != "market_report":
+            raise HTTPException(404, "Report not found.")
+        if report.status != "EXECUTED":
+            raise HTTPException(409, "Approve and save the report first.")
+        findings = report.ai_output[payload.section]
+        if payload.index >= len(findings):
+            raise HTTPException(422, "Finding not found.")
+        title = findings[payload.index]
+        details = {"kind": payload.kind, "title": title, "report_id": execution_id}
+        label = "task (30 minutes)" if payload.kind == "task" else "goal"
+        return repository.create_workflow_execution(
+            db, founder_id, "market_action", "research", payload.model_dump(),
+            f"Create {label}: {title}", details, [],
+            f"Creates one {label} after approval and execution. Approved plans remain unchanged.",
+        )

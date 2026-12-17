@@ -19,6 +19,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         NEXTSTEP_DB_PATH: e2eDbPath,
+        TAVILY_API_KEY: "",
       },
     },
     {

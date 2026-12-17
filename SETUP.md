@@ -95,3 +95,55 @@ backend\.venv\Scripts\pytest.exe backend\tests -v
 cd frontend
 npm run build
 ```
+
+## Phase 3 live market research
+
+Supplied material mode continues to use the existing AI provider and requires no search key.
+For live research configure the existing Ollama or OpenAI-compatible provider, then set
+`TAVILY_API_KEY` in the backend process environment or the ignored `backend/.env`.
+From the repository root, load the file explicitly if using it.
+
+```powershell
+backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --env-file backend/.env --host 127.0.0.1 --port 8000
+```
+
+Keep the key out of frontend variables and source control. Use the free account and leave
+paid usage disabled. Check [Tavily credits](https://docs.tavily.com/documentation/api-credits)
+and the [Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search).
+
+1. Sign in, choose the intended workspace, then open **AI Assistants > Research Assistant > Live market research**.
+2. Enter the idea, audience, geography, industry and questions. All five fields go to Tavily
+   as one basic query and to the configured AI model. Omit confidential information.
+   The server does not append founder profiles, notes, tasks or plans.
+3. Review the executive interpretation, quoted evidence, potential alternatives, hypotheses,
+   risks, experiments and recommendations. Check original pages before relying on claims.
+   Source links are external and open in a separate tab. No original URL is fetched by NextStep.
+4. Choose **Approve report**, then **Save to Knowledge Base**. The saved research document
+   includes source IDs, titles, URLs, UTC retrieval times and excerpts. The original structured
+   record remains available in report history. Use Workflows to reject unwanted proposals.
+5. Select **Propose task** or **Propose goal** beside an experiment or next step. In Workflows,
+   inspect the proposal, approve and execute it. A proposed task defaults to 30 minutes.
+   Neither proposing nor executing an action changes an approved plan.
+
+### API and safety notes
+
+- POST `/api/founders/{founder_id}/assistants/market` accepts idea, audience, geography,
+  industry and questions. The existing session, CSRF and workspace rules apply.
+- POST `/api/founders/{founder_id}/assistants/market/{execution_id}/actions` accepts
+  kind (task or goal), section (experiments or next_steps) and a zero-based index.
+  Actions resolve text from a saved report in that same workspace.
+- Startup adds the market_requests quota table and the market_report and market_action
+  workflow definitions. Reports and actions are read-only proposals. Regenerate rather
+  than editing the recorded evidence. Approval and execution use existing workflow routes.
+- Attempts count toward a rolling limit of five per account and thirty per instance database
+  per hour, including provider failures. This does not enforce a monthly credit budget.
+  A missing key returns 503 without consuming a search. A provider error, unusable results
+  or invalid model response creates no proposal. Use supplied material if unavailable.
+- Search requests use a fixed HTTPS endpoint, no redirects and a 12-second HTTPX timeout.
+  Up to three excerpts are retained from five results. Quotes must match a sentence in the
+  corresponding normalized search excerpt. Matching checks attribution, not the accuracy
+  of the original, relevance of a competitor, or truth of AI interpretations. Retrieved
+  text is untrusted. The model has no tools or execution path. Review suggestions carefully.
+- Tests use controlled Tavily and AI responses. To verify live after configuring credentials,
+  use a non-confidential brief, compare each quote with its source, save a reviewed report
+  and verify a proposed follow-up leaves tasks and goals unchanged until execution.

@@ -203,7 +203,7 @@ export function WorkflowsPage({
                 {ex.status !== "EXECUTED" && ex.status !== "REJECTED" && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone pt-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
+                      {!["market_report", "market_action"].includes(ex.workflow_key) && <Button
                         variant="secondary"
                         onClick={() => {
                           setEditingExecId(editingExecId === ex.id ? null : ex.id);
@@ -212,7 +212,7 @@ export function WorkflowsPage({
                         className="!px-3 !py-1.5 text-xs"
                       >
                         <Edit3 className="h-3.5 w-3.5" /> Edit proposal
-                      </Button>
+                      </Button>}
                       {ex.status === "PROPOSED" && (
                         <>
                           <Button

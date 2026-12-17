@@ -42,6 +42,11 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
 );
 CREATE INDEX IF NOT EXISTS attempts_lookup ON auth_attempts(bucket);
 
+CREATE TABLE IF NOT EXISTS market_requests (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    requested_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS telegram_tokens (
     founder_id INTEGER PRIMARY KEY REFERENCES ownership(founder_id) ON DELETE CASCADE,
     token_hash TEXT NOT NULL UNIQUE,
@@ -204,6 +209,8 @@ CREATE TABLE IF NOT EXISTS assistant_drafts (
 
 
 DEFAULT_WORKFLOW_DEFINITIONS = [
+    ("market_report", "Market research report", "research", "Save reviewed evidence and analysis.", 1),
+    ("market_action", "Research follow-up", "research", "Create a reviewed task or goal.", 1),
     (
         "planning_proposal",
         "Daily Action Plan Proposal",

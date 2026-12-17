@@ -758,6 +758,8 @@ def edit_workflow_execution(
     if ex.status in ("EXECUTED", "REJECTED"):
         raise ValueError(f"Cannot edit workflow execution in '{ex.status}' status.")
 
+    if ex.workflow_key in ("market_report", "market_action"):
+        raise ValueError("Evidence and derived actions are read-only. Reject and propose again.")
     new_version = ex.proposal_version + 1
     conn.execute(
         """
@@ -798,7 +800,7 @@ def approve_workflow_execution(
             f"Cannot approve workflow execution in '{ex.status}' status. Must be 'PROPOSED'."
         )
     now = utc_now_iso()
-    conn.execute(
+    updated = conn.execute(
         """
         UPDATE workflow_executions
         SET status = 'APPROVED',
@@ -806,10 +808,12 @@ def approve_workflow_execution(
             human_decision = 'approved',
             decision_notes = ?,
             reviewed_at = ?
-        WHERE id = ?
+        WHERE id = ? AND status = ? AND proposal_version = ?
         """,
-        (notes.strip() if notes else None, now, execution_id),
+        (notes.strip() if notes else None, now, execution_id, ex.status, ex.proposal_version),
     )
+    if not updated.rowcount:
+        raise ValueError("The workflow changed. Refresh and review it again.")
     return get_workflow_execution(conn, execution_id)
 
 
@@ -822,7 +826,7 @@ def reject_workflow_execution(
     if ex.status not in ("PROPOSED", "PENDING", "APPROVED"):
         raise ValueError(f"Cannot reject workflow execution in '{ex.status}' status.")
     now = utc_now_iso()
-    conn.execute(
+    updated = conn.execute(
         """
         UPDATE workflow_executions
         SET status = 'REJECTED',
@@ -830,10 +834,12 @@ def reject_workflow_execution(
             human_decision = 'rejected',
             decision_notes = ?,
             reviewed_at = ?
-        WHERE id = ?
+        WHERE id = ? AND status = ? AND proposal_version = ?
         """,
-        (notes.strip() if notes else None, now, execution_id),
+        (notes.strip() if notes else None, now, execution_id, ex.status, ex.proposal_version),
     )
+    if not updated.rowcount:
+        raise ValueError("The workflow changed. Refresh and review it again.")
     return get_workflow_execution(conn, execution_id)
 
 

@@ -21,6 +21,7 @@ class Settings:
     openai_api_key: str = ""
     openai_model: str = ""
     frontend_dist: str = ""
+    tavily_api_key: str = field(default="", repr=False)
     telegram_bot_token: str = field(default="", repr=False)
     telegram_webhook_secret: str = field(default="", repr=False)
     scheduler_secret: str = field(default="", repr=False)
@@ -36,6 +37,7 @@ def get_settings() -> Settings:
     )
     origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
     return Settings(
+        tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_webhook_secret=os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip(),
         scheduler_secret=os.getenv("SCHEDULER_SECRET", "").strip(),

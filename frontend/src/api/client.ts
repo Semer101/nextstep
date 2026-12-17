@@ -59,6 +59,14 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  liveResearch: (id: number, brief: Record<string, string>) =>
+    request<WorkflowExecution>(`/api/founders/${id}/assistants/market`, {
+      method: "POST", body: JSON.stringify(brief),
+    }),
+  proposeFinding: (id: number, report: number, kind: "task" | "goal", section: string, index: number) =>
+    request<WorkflowExecution>(`/api/founders/${id}/assistants/market/${report}/actions`, {
+      method: "POST", body: JSON.stringify({ kind, section, index }),
+    }),
   telegram: (id: number) => request<TelegramStatus>(telegramPath(id)),
   linkTelegram: (id: number) =>
     request<{ code: string; expires: number }>(telegramPath(id) + "/link", { method: "POST" }),

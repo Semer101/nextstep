@@ -3,7 +3,11 @@ import { ArrowRight, BookOpen, FileText, Sparkles } from "lucide-react";
 import type { Founder, KnowledgeDoc, NavPage, Plan, Task, WorkflowExecution } from "../types";
 import { Alert, Button, Card, EmptyState, Field, PageHeader, Tag } from "../components/ui";
 
+import { MarketResearch } from "../components/MarketResearch";
+
 interface AssistantsPageProps {
+  executions?: WorkflowExecution[];
+  onRefresh?: () => Promise<void>;
   founder: Founder | null;
   tasks: Task[];
   knowledgeDocs: KnowledgeDoc[];
@@ -46,7 +50,7 @@ const TABS: Array<{ id: AssistantTab; label: string; icon: typeof Sparkles; blur
     id: "research",
     label: "2. Research Assistant",
     icon: BookOpen,
-    blurb: "Organize notes into facts, interpretations, and assumptions.",
+    blurb: "Analyze supplied material or search the market.",
   },
   {
     id: "writing",
@@ -62,6 +66,8 @@ export function AssistantsPage({
   knowledgeDocs,
   latestProposedPlan,
   onGeneratePlan,
+  executions = [],
+  onRefresh,
   onRunResearch,
   onRunWriting,
   onNavigate,
@@ -76,6 +82,7 @@ export function AssistantsPage({
     founder ? String(founder.available_minutes_per_day) : "120"
   );
 
+  const [live, setLive] = useState(false);
   const [researchTopic, setResearchTopic] = useState("");
   const [suppliedMaterial, setSuppliedMaterial] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
@@ -287,6 +294,18 @@ export function AssistantsPage({
 
       {/* Research */}
       {tab === "research" && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Button variant={live ? "secondary" : "primary"} onClick={() => setLive(false)}>Supplied material</Button>
+          <Button variant={live ? "primary" : "secondary"} onClick={() => {
+            setLive(true); setError(null); setSuccessMsg(null);
+          }}>Live market research</Button>
+        </div>
+      )}
+      {tab === "research" && live && (
+        <MarketResearch founderId={founder.id} executions={executions} refresh={onRefresh}
+          openWorkflows={() => onNavigate("workflows")} />
+      )}
+      {tab === "research" && !live && (
         <Card>
           <form onSubmit={handleResearchSubmit} className="space-y-5">
             <div>
