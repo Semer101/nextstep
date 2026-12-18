@@ -1,5 +1,11 @@
 # Final integration
 
+## Team decision on design resources
+
+The team intentionally tracks all 172 files under `.agents/` as shared design skills. Keep these resources in version control alongside the existing styling. Leave the files unchanged and keep `.agents/` out of ignore rules. Review scripts before running them.
+
+**Licensing review remains open.** The `ui-styling` skill declares MIT in `SKILL.md` but includes Apache 2.0 in `LICENSE.txt`. The `brand`, `slides` and `ui-ux-pro-max` skill metadata lacks an explicit license field. Confirm the applicable licenses and attribution requirements with the original sources before redistributing these resources separately.
+
 ## Local demo
 
 From the repository root in a fresh PowerShell window, use the existing dependencies and a new temporary database. This leaves any previous server on port 8000 alone.
