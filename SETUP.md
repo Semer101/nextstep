@@ -74,11 +74,11 @@ All optional — each degrades to a clear "not configured" state when unset.
 Set **one** search provider key in `backend/.env` (both have free tiers, no
 credit card):
 
-- **Brave Search** (recommended): `NEXTSTEP_SEARCH_PROVIDER=brave` +
-  `BRAVE_SEARCH_API_KEY` — free ~2,000 queries/month at
-  [brave.com/search/api](https://brave.com/search/api)
-- **Tavily**: `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` — free
-  ~1,000 credits/month at [tavily.com](https://tavily.com)
+- **Tavily** (recommended): `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` —
+  free ~1,000 credits/month at [tavily.com](https://tavily.com)
+- **Brave Search** (alternative): `NEXTSTEP_SEARCH_PROVIDER=brave` +
+  `BRAVE_SEARCH_API_KEY` — see [brave.com/search/api](https://brave.com/search/api)
+  for current pricing
 
 Keep paid usage disabled on whichever provider you choose. Then in
 **AI Assistants → Research Assistant → Live market research** enter the idea,
@@ -116,7 +116,7 @@ Required env vars on Render:
 
 - `OPENAI_API_KEY` — must be a **Groq API key** (the blueprint points `OPENAI_BASE_URL` at `https://api.groq.com/openai/v1` and `OPENAI_MODEL` at `openai/gpt-oss-120b`). Create a free key at [console.groq.com](https://console.groq.com) — email signup, no credit card, ~30 req/min and 1,000 req/day per model. To use a different OpenAI-compatible provider instead, override `OPENAI_BASE_URL`/`OPENAI_MODEL` in the Render dashboard.
 
-Optional (leave blank to disable): `BRAVE_SEARCH_API_KEY` or `TAVILY_API_KEY` (set `NEXTSTEP_SEARCH_PROVIDER` to match — Render defaults to `brave`), `TELEGRAM_BOT_TOKEN`,
+Optional (leave blank to disable): `BRAVE_SEARCH_API_KEY` or `TAVILY_API_KEY` (set `NEXTSTEP_SEARCH_PROVIDER` to match — Render defaults to `tavily`), `TELEGRAM_BOT_TOKEN`,
 `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `SCHEDULER_SECRET`.
 See `backend/.env.example` for the full list.
 

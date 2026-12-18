@@ -219,3 +219,9 @@
 - `render.yaml` defaults to `brave` and exposes `BRAVE_SEARCH_API_KEY`/`TAVILY_API_KEY` as optional blueprint secrets.
 - Frontend copy generalized from "Tavily" to "web search provider"; report footer now reads "Web search excerpts only."
 - Added 4 Brave-path tests (success, missing key, upstream failure, unsafe-source filtering). Backend suite: **125 passed**; frontend build clean.
+
+---
+
+## Search Provider Correction
+
+- Render default switched back to **Tavily** (`NEXTSTEP_SEARCH_PROVIDER=tavily`): Tavily's free tier (~1,000 credits/month) is sufficient — the earlier live-search failure was a missing `TAVILY_API_KEY` env var, not a paid-plan issue. Brave remains supported as an alternative provider.

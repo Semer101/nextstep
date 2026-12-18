@@ -25,7 +25,7 @@ services:
       - key: NEXTSTEP_DB_PATH
         value: nextstep.db
       - key: NEXTSTEP_SEARCH_PROVIDER
-        value: brave
+        value: tavily
       # Optional integrations — leave blank to disable (features return 503).
       - key: BRAVE_SEARCH_API_KEY
         sync: false
