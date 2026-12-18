@@ -43,7 +43,7 @@ ollama pull qwen2.5:3b   # ~2 GB, open-weight, Apache 2.0
 ollama serve             # keep running while you use the app
 ```
 
-No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`. For live **market search** you additionally need a free search key in `backend/.env` — either `NEXTSTEP_SEARCH_PROVIDER=brave` + `BRAVE_SEARCH_API_KEY` (brave.com/search/api, ~2,000 free queries/mo) or `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` (tavily.com, ~1,000 free credits/mo). Without a key that one feature returns `503` and supplied-material research still works.
+No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`. For live **market search** you additionally need a free search key in `backend/.env` — either `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` (tavily.com, ~1,000 free credits/mo) or `NEXTSTEP_SEARCH_PROVIDER=brave` + `BRAVE_SEARCH_API_KEY` (check brave.com/search/api for current pricing). Without a key that one feature returns `503` and supplied-material research still works.
 
 ### 3. Frontend + backend together
 

@@ -36,7 +36,7 @@ flowchart TB
     subgraph External["External services (all optional)"]
         N8N["Self-hosted n8n<br/>N8N_WEBHOOK_URL only<br/>approved executions only"]
         TG["Telegram Bot API<br/>webhook + sendMessage"]
-        TV["Web search APIs (optional)<br/>Brave (default) or Tavily"]
+        TV["Web search APIs (optional)<br/>Tavily (default) or Brave"]
     end
 
     UI -->|"REST JSON /api/*<br/>session cookie + CSRF header"| Routes
