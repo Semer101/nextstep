@@ -43,7 +43,7 @@ ollama pull qwen2.5:3b   # ~2 GB, open-weight, Apache 2.0
 ollama serve             # keep running while you use the app
 ```
 
-No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`. For live **market search** you additionally need a free `TAVILY_API_KEY` in `backend/.env`; without it that one feature returns `503` and supplied-material research still works.
+No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`. For live **market search** you additionally need a free search key in `backend/.env` — either `NEXTSTEP_SEARCH_PROVIDER=brave` + `BRAVE_SEARCH_API_KEY` (brave.com/search/api, ~2,000 free queries/mo) or `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` (tavily.com, ~1,000 free credits/mo). Without a key that one feature returns `503` and supplied-material research still works.
 
 ### 3. Frontend + backend together
 
@@ -103,7 +103,7 @@ cd frontend; npm run test:e2e                        # Playwright E2E (needs bac
 | --- | --- |
 | `503` on plan generation | Start `ollama serve` and confirm `ollama pull qwen2.5:3b` completed |
 | `503` on hosted URL | `OPENAI_API_KEY` not set (or not a valid Groq key) on Render — use Path B or review seeded proposals |
-| `503` on live market research only | `TAVILY_API_KEY` unset — use supplied-material research instead |
+| `503` on live market research only | No search key set (`BRAVE_SEARCH_API_KEY` or `TAVILY_API_KEY`) — use supplied-material research instead |
 | `401` after some time | Session expired (12h) — sign in again |
 | `429` on login | Too many attempts — wait 10 minutes |
 | Port 8000 in use | Use `--port 8010` and open `http://127.0.0.1:8010` |

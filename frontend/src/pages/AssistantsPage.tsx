@@ -212,7 +212,7 @@ export function AssistantsPage({
     <div className="space-y-8">
       <PageHeader
         title="AI Assistants"
-        description="Your configured AI provider processes requests. Review proposals before applying them. Live research also sends the five search fields to Tavily."
+        description="Your configured AI provider processes requests. Review proposals before applying them. Live research also sends the five search fields to the configured web search provider."
       />
 
       {/* Assistant selector */}

@@ -31,7 +31,7 @@ Verified in `backend/app/repository.py`, `backend/app/workflows/service.py`, and
 - System prompts forbid exposing chain-of-thought and require concise, checkable explanations.
 - Structured outputs separate **founder-provided facts**, **external source facts** (only when a source URL/date was supplied), **AI interpretations**, and **unverified assumptions** — rendered in dedicated UI panels.
 - Plans carry explicit `assumptions`, `clarifications`, and `blockers` arrays shown before approval; adaptive revisions additionally show a recorded `change_summary` (what progress changed) kept separate from AI assumptions.
-- Market reports label Tavily excerpts as search results — "original pages were not independently inspected."
+- Market reports label search excerpts as unverified retrievals — "original pages were not independently inspected."
 
 ## 4. No fabricated evidence
 
@@ -49,7 +49,7 @@ Verified in `backend/app/repository.py`, `backend/app/workflows/service.py`, and
 | Malformed AI JSON | One corrective retry, then `502`; invalid output is never saved |
 | AI references unknown/duplicate/completed task IDs | Semantic validation rejects it → retry → `502` if still invalid |
 | Adaptive replan on stale state (tasks changed mid-generation, plan already pending) | `409` — founder must review latest state and replan |
-| Tavily unreachable / quota exhausted / unusable results | `503`/`502`; consumes quota only for real attempts; supplied-material Research still works |
+| Search provider unreachable / quota exhausted / unusable results | `503`/`502`; consumes quota only for real attempts; supplied-material Research still works |
 | Telegram webhook with bad/missing secret, group chat, or forwarded message | Rejected silently; private-chat + sender-id checks enforced |
 | Workflow execution provider fails (e.g. n8n down) | Execution marked `FAILED` in a committed transaction; can be reviewed |
 
@@ -59,7 +59,7 @@ Verified in `backend/app/repository.py`, `backend/app/workflows/service.py`, and
 - **Isolation:** every workspace route validates the requested founder/resource against the `ownership` table; unowned resources return `404`. Founder profiles cannot be reassigned. Each account gets its own private demo workspace.
 - **Storage:** everything lives in a SQLite file (`backend/nextstep.db`) — profiles, tasks, goals, plans, knowledge docs, workflow payloads (including full AI input/output JSON), drafts, sessions, auth sessions, Telegram link state (hashed codes/tokens only).
 - **Local runtime (default):** with Ollama, business data never leaves the machine.
-- **Cloud providers:** if `openai_compatible` or Tavily is configured, the relevant payloads go to those third-party APIs — disclosed in `AI_DISCLOSURE.md`. Market Research sends **only the typed brief**, never other workspace data.
+- **Cloud providers:** if `openai_compatible` or a search provider is configured, the relevant payloads go to those third-party APIs — disclosed in `AI_DISCLOSURE.md`. Market Research sends **only the typed brief**, never other workspace data.
 - **Secrets:** API keys live only in env vars / `backend/.env` (gitignored); none are committed. Telegram stores link codes and bot tokens as SHA-256 digests where possible.
 - **Limitations:** no email verification, password reset, or account deletion; no audit log beyond workflow history; SQLite suits small deployments.
 

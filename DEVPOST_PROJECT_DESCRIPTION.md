@@ -30,7 +30,7 @@ Generic AI chat tools make this worse: they produce plausible-sounding advice wi
 Three more assistants extend the same propose→review→approve pattern:
 
 - **Research Assistant** organizes your discovery notes and Knowledge Base into founder facts, interpretations, and unverified assumptions.
-- **Market Research Assistant** runs live web search (Tavily) on a brief *you* type — idea, audience, geography, industry, questions — and returns a report where every quote is verified verbatim against a retrieved source. Saving it to your Knowledge Base or converting a finding into a task are separate approvals.
+- **Market Research Assistant** runs live web search (Brave or Tavily) on a brief *you* type — idea, audience, geography, industry, questions — and returns a report where every quote is verified verbatim against a retrieved source. Saving it to your Knowledge Base or converting a finding into a task are separate approvals.
 - **Writing Assistant** drafts launch checklists, outreach emails, social plans, briefs, and interview scripts — always labeled drafts, always behind approval.
 
 Optional **Telegram integration** lets you check today's plan, tasks, and mark work done from your phone — commands are read-only or task-status updates; approvals stay in the app.
@@ -54,7 +54,7 @@ NextStep isn't a single prompt box. It's a pipeline: structured prompts → sche
 - **Database:** SQLite (19 tables)
 - **Auth:** Argon2id passwords, hashed session tokens, `__Host-` cookies, CSRF, login throttling, per-account data isolation
 - **Runtime AI:** pluggable provider — local **Ollama** with open-weight `qwen2.5:3b` (free, private) by default, or any OpenAI-compatible API. The hosted demo runs on **Groq's free tier** (`openai/gpt-oss-120b`, open-weight, ~30 req/min)
-- **Optional services:** Tavily (live market search), Telegram Bot API (mobile commands + scheduled nudges), self-hosted n8n (approved external actions)
+- **Optional services:** Brave/Tavily (live market search), Telegram Bot API (mobile commands + scheduled nudges), self-hosted n8n (approved external actions)
 
 ### Responsible AI
 

@@ -24,7 +24,11 @@ services:
         sync: false
       - key: NEXTSTEP_DB_PATH
         value: nextstep.db
+      - key: NEXTSTEP_SEARCH_PROVIDER
+        value: brave
       # Optional integrations — leave blank to disable (features return 503).
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
       - key: TAVILY_API_KEY
         sync: false
       - key: TELEGRAM_BOT_TOKEN

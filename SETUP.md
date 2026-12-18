@@ -65,20 +65,30 @@ All optional — each degrades to a clear "not configured" state when unset.
 | Integration | Env vars (`backend/.env`) | Notes |
 | --- | --- | --- |
 | Hosted AI | `NEXTSTEP_AI_PROVIDER=openai_compatible`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Any OpenAI-compatible chat endpoint — **Groq free tier recommended**: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, `OPENAI_MODEL=openai/gpt-oss-120b`, key from console.groq.com (no credit card) |
-| Live market research | `TAVILY_API_KEY` | See "Live market research" below |
+| Live market research | `NEXTSTEP_SEARCH_PROVIDER` + `BRAVE_SEARCH_API_KEY` **or** `TAVILY_API_KEY` | See "Live market research" below |
 | Telegram assistant | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `SCHEDULER_SECRET` | See [TELEGRAM.md](TELEGRAM.md) |
 | n8n automation | `N8N_WEBHOOK_URL` | Only approved `external_webhook_action` executions are dispatched |
 
-### Live market research (Tavily)
+### Live market research (web search)
 
-Set `TAVILY_API_KEY` (free tier available — keep paid usage disabled), then in
+Set **one** search provider key in `backend/.env` (both have free tiers, no
+credit card):
+
+- **Brave Search** (recommended): `NEXTSTEP_SEARCH_PROVIDER=brave` +
+  `BRAVE_SEARCH_API_KEY` — free ~2,000 queries/month at
+  [brave.com/search/api](https://brave.com/search/api)
+- **Tavily**: `NEXTSTEP_SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY` — free
+  ~1,000 credits/month at [tavily.com](https://tavily.com)
+
+Keep paid usage disabled on whichever provider you choose. Then in
 **AI Assistants → Research Assistant → Live market research** enter the idea,
 audience, geography, industry, and questions. The server sends one combined
-query to Tavily and the configured AI model — never founder profiles, notes,
-tasks, or plans. Results show quoted evidence with source links; quotes must
-verbatim-match a retrieved excerpt or the report is rejected. Approve a report
-to save it to the Knowledge Base, then propose follow-up tasks/goals from it —
-those re-enter the normal approval lifecycle and never change an approved plan.
+query to the configured search provider and the configured AI model — never
+founder profiles, notes, tasks, or plans. Results show quoted evidence with
+source links; quotes must verbatim-match a retrieved excerpt or the report is
+rejected. Approve a report to save it to the Knowledge Base, then propose
+follow-up tasks/goals from it — those re-enter the normal approval lifecycle
+and never change an approved plan.
 
 Limits: 5 attempts/account/hour and 30/instance/hour including failures. A
 missing key returns `503` without consuming a search.
@@ -92,7 +102,7 @@ cd frontend; npm run build                                  # typecheck + produc
 cd frontend; npm run test:e2e                               # Playwright (see TESTING.md)
 ```
 
-Automated tests use deterministic mock providers for AI, Tavily, and Telegram —
+Automated tests use deterministic mock providers for AI, web search, and Telegram —
 no live credentials are needed.
 
 ## 7. Deployment (Render)
@@ -106,7 +116,7 @@ Required env vars on Render:
 
 - `OPENAI_API_KEY` — must be a **Groq API key** (the blueprint points `OPENAI_BASE_URL` at `https://api.groq.com/openai/v1` and `OPENAI_MODEL` at `openai/gpt-oss-120b`). Create a free key at [console.groq.com](https://console.groq.com) — email signup, no credit card, ~30 req/min and 1,000 req/day per model. To use a different OpenAI-compatible provider instead, override `OPENAI_BASE_URL`/`OPENAI_MODEL` in the Render dashboard.
 
-Optional (leave blank to disable): `TAVILY_API_KEY`, `TELEGRAM_BOT_TOKEN`,
+Optional (leave blank to disable): `BRAVE_SEARCH_API_KEY` or `TAVILY_API_KEY` (set `NEXTSTEP_SEARCH_PROVIDER` to match — Render defaults to `brave`), `TELEGRAM_BOT_TOKEN`,
 `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `SCHEDULER_SECRET`.
 See `backend/.env.example` for the full list.
 

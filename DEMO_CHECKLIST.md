@@ -32,7 +32,7 @@ Do not copy over an existing private environment file or display codes on a reco
    then search Knowledge Base for "Preorder risk". With AI offline, show the error and
    the existing executed sample synthesis and its saved document. Label these as seeded.
 6. In Live market research try "Local courier", "Retailers", "Addis Ababa", "Logistics",
-   "What delivery alternatives exist?". With no Tavily key, demonstrate the unavailable
+   "What delivery alternatives exist?". With no search key, demonstrate the unavailable
    message and return to supplied notes. The search key and AI are both required for a new
    live report. Once available, inspect quotes and original links, approve and save. Choose
    Propose task under a validation experiment. Verify the task is absent until approval
@@ -51,7 +51,7 @@ After approval to download, install [Ollama for Windows](https://ollama.com/down
 start it and run `ollama pull qwen2.5:3b`, then `ollama list`. If the service is stopped,
 run `ollama serve` in another terminal. The default local model needs no hosted key.
 The alternative hosted configuration uses NEXTSTEP_AI_PROVIDER, OPENAI_BASE_URL,
-OPENAI_MODEL and OPENAI_API_KEY with a JSON-capable chat provider. Tavily remains optional.
+OPENAI_MODEL and OPENAI_API_KEY with a JSON-capable chat provider. A web search key (Brave or Tavily) remains optional.
 
 ## Optional Telegram rehearsal after explicit approval
 

@@ -8,14 +8,14 @@ NextStep is a lightweight AI-powered planning assistant for early-stage founders
 
 - **The AI proposes. The founder decides.** Every generated plan or workflow starts as a proposal and cannot take effect without an explicit human checkpoint enforced server-side.
 - **Accounts with isolated workspaces.** Registration uses Argon2id password hashing and secure session cookies; each founder profile belongs to exactly one account.
-- **Free runtime AI by default.** Uses **Ollama** with open-weight models (`qwen2.5:3b` by default) — zero paid API credits required. Optional OpenAI-compatible, Tavily, and Telegram integrations degrade gracefully when unconfigured.
+- **Free runtime AI by default.** Uses **Ollama** with open-weight models (`qwen2.5:3b` by default) — zero paid API credits required. Optional OpenAI-compatible, web-search (Brave/Tavily), and Telegram integrations degrade gracefully when unconfigured.
 - **Explainability without fabricated facts.** Separates user-provided facts from AI interpretations and assumptions, flags missing information, and never invents real-world supplier, competitor, pricing, or citation data.
 
 ## Features
 
 - **Founder workspace** — profile, goals, tasks with deadlines/estimates/dependencies, knowledge base
 - **Planning Assistant** — prioritized daily plans with explanations, assumptions, clarifications, blockers; **adaptive replanning** that revises the approved plan when task progress changes
-- **Research Assistant** — synthesizes founder-supplied notes and KB docs; optional **live market research** via Tavily with verbatim-verified citations
+- **Research Assistant** — synthesizes founder-supplied notes and KB docs; optional **live market research** via Brave/Tavily with verbatim-verified citations
 - **Writing Assistant** — launch checklists, outreach emails, social plans, briefs, interview scripts (always labeled drafts)
 - **Versioned approvals** — plans and workflows move `PROPOSED → APPROVED → EXECUTED`; edits force re-approval
 - **Telegram assistant** (optional) — `/today`, `/tasks`, `/plan`, `/done`, `/blocked`, scheduled notifications
@@ -27,7 +27,7 @@ NextStep is a lightweight AI-powered planning assistant for early-stage founders
 - **Backend:** Python 3.13, FastAPI, Pydantic v2, Argon2id auth
 - **Database:** SQLite (`nextstep.db`, 19 tables)
 - **Runtime AI:** Ollama (`qwen2.5:3b`, open-weight) or any OpenAI-compatible API — the Render deployment defaults to Groq's free tier (`openai/gpt-oss-120b`)
-- **Optional:** Tavily (market research), Telegram Bot API, self-hosted n8n
+- **Optional:** Brave/Tavily (market research), Telegram Bot API, self-hosted n8n
 
 ## Quick Start
 

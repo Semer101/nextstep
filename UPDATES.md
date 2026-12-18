@@ -210,3 +210,12 @@
 - `render.yaml` now defaults the hosted AI provider to **Groq's free tier**: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, `OPENAI_MODEL=openai/gpt-oss-120b` (OpenAI-compatible, open-weight, ~30 req/min & 1,000 req/day per model, no credit card). Applies to every AI feature — planning, adaptive replanning, research, writing, and market research analysis — since they all share the same provider factory.
 - `OPENAI_API_KEY` on Render must now be a **Groq API key** (console.groq.com). To use a different OpenAI-compatible provider, override `OPENAI_BASE_URL`/`OPENAI_MODEL` in the Render dashboard.
 - Updated `backend/.env.example`, `SETUP.md`, `JUDGE_SETUP_GUIDE.md`, `AI_DISCLOSURE.md`, `ARCHITECTURE.md`, `DEVPOST_PROJECT_DESCRIPTION.md`, `README.md` accordingly.
+
+---
+
+## Pluggable Web Search Provider
+
+- Live market research now supports **two search backends** selected by `NEXTSTEP_SEARCH_PROVIDER`: **Brave Search** (`brave`, recommended — free ~2,000 queries/month, key via `BRAVE_SEARCH_API_KEY`) and **Tavily** (`tavily`, free ~1,000 credits/month, `TAVILY_API_KEY`). Both feed the same screening pipeline (URL safety, injection filter, excerpt bounds) and the same verbatim-quote verification.
+- `render.yaml` defaults to `brave` and exposes `BRAVE_SEARCH_API_KEY`/`TAVILY_API_KEY` as optional blueprint secrets.
+- Frontend copy generalized from "Tavily" to "web search provider"; report footer now reads "Web search excerpts only."
+- Added 4 Brave-path tests (success, missing key, upstream failure, unsafe-source filtering). Backend suite: **125 passed**; frontend build clean.

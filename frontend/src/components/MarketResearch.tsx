@@ -61,7 +61,7 @@ export function MarketResearch({ founderId, executions, refresh, openWorkflows }
   return <div className="space-y-5">
     <Card>
       <SectionTitle>Live market research</SectionTitle>
-      <p className="my-3 text-sm text-graphite">These five fields go to Tavily and your AI provider. Leave out confidential details. Your workspace notes stay private.</p>
+      <p className="my-3 text-sm text-graphite">These five fields go to the configured web search provider and your AI provider. Leave out confidential details. Your workspace notes stay private.</p>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -108,7 +108,7 @@ export function MarketResearch({ founderId, executions, refresh, openWorkflows }
           </div>)}
         </div>)}
         <SectionTitle>Supporting sources</SectionTitle>
-        <p className="text-sm text-graphite">Tavily search excerpts only. Original pages were not independently inspected. Check the context before approval.</p>
+        <p className="text-sm text-graphite">Web search excerpts only. Original pages were not independently inspected. Check the context before approval.</p>
         {out.sources.map(s => <div key={s.id} id={"market-" + s.id} className="break-words rounded-input bg-taupe p-4 text-sm">
           <a className="text-olive-deep underline" href={s.url} target="_blank" rel="noopener noreferrer">[{s.id}] {s.title}</a>
           <p className="my-1 break-all">{s.url}</p>

@@ -17,7 +17,7 @@
 
 **Command:** `backend\.venv\Scripts\pytest.exe backend\tests -q --cov=backend/app`
 
-- **Collected / Passed:** 121 / 121
+- **Collected / Passed:** 125 / 125
 - **Failed / Skipped:** 0 / 0
 - **Overall Backend Coverage:** **92%** (2,044 statements, 158 missed)
 
@@ -32,7 +32,7 @@
 | `test_adaptive_planning.py` | Replan revisions, progress snapshots, constraint enforcement, stale-state 409s |
 | `test_plan_approval.py` | `PROPOSED → APPROVED/REJECTED → SUPERSEDED`, conditional updates |
 | `test_research_assistant.py` / `test_writing_assistant.py` | Fact separation, source preservation, all draft types, retry |
-| `test_market.py` | Tavily quota, quote verification, prompt-injection screening, report/action lifecycle, approved-plan immutability |
+| `test_market.py` | search-provider quota, quote verification, prompt-injection screening, report/action lifecycle, approved-plan immutability |
 | `test_telegram.py` | Webhook secret auth, private-chat/sender checks, link codes, scheduler bearer auth, delivery dedup |
 | `test_knowledge.py` | KB CRUD, search, filters, isolation |
 | `test_workflows.py` / `test_workflow_approval_security.py` | Definitions, n8n dispatch, unapproved/rejected/version-mismatch/replay blocks |
@@ -80,7 +80,7 @@
 ## 7. Tests Requiring Real External Services (Not Executed Live)
 
 - **Live Ollama/OpenAI inference** — providers are mocked in tests; prompts/schemas are exercised, real model output is not.
-- **Live Tavily search** — HTTP layer mocked; quote-verification logic tested against controlled excerpts.
+- **Live web search (Brave/Tavily)** — HTTP layer mocked; quote-verification logic tested against controlled excerpts.
 - **Live Telegram webhook/delivery** — Bot API HTTP calls intercepted; real chat delivery untested.
 - **Live n8n webhook** — `httpx` mocked.
 

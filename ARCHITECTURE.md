@@ -21,7 +21,7 @@ flowchart TB
         Assistants["Assistants<br/>Planning (+adaptive replan) · Research<br/>Writing · Market research"]
         ExecLayer["WorkflowExecutionService<br/>LocalWorkflowExecutor<br/>Optional N8nWebhookProvider"]
         Telegram["Telegram module<br/>webhook (secret header) · link codes<br/>commands · notification scheduler"]
-        Tavily["Tavily client<br/>fixed HTTPS endpoint · quota ·<br/>excerpt-bound quote verification"]
+        Search["Search client (market.py)<br/>Brave or Tavily · fixed HTTPS endpoint<br/>quota · excerpt-bound quote verification"]
     end
 
     subgraph Data["SQLite (nextstep.db — 19 tables)"]
@@ -36,7 +36,7 @@ flowchart TB
     subgraph External["External services (all optional)"]
         N8N["Self-hosted n8n<br/>N8N_WEBHOOK_URL only<br/>approved executions only"]
         TG["Telegram Bot API<br/>webhook + sendMessage"]
-        TV["Tavily Search API<br/>TAVILY_API_KEY only"]
+        TV["Web search APIs (optional)<br/>Brave (default) or Tavily"]
     end
 
     UI -->|"REST JSON /api/*<br/>session cookie + CSRF header"| Routes
@@ -47,8 +47,8 @@ flowchart TB
     Shared --> Assistants
     Assistants -->|"generate_json()"| Ollama
     Assistants -->|"generate_json()"| Cloud
-    Assistants --> Tavily
-    Tavily --> TV
+    Assistants --> Search
+    Search --> TV
     Routes --> ExecLayer
     ExecLayer -->|"writes KB docs / drafts / history"| DB
     ExecLayer -.->|"only if APPROVED + version match"| N8N
@@ -62,7 +62,7 @@ flowchart TB
 2. **Plan generation:** `POST /api/founders/{id}/plans/generate` → provider call (1–2 attempts) → schema + task-ID validation → persisted as `plans.status='proposed'` → founder reviews in **Workflows → Plan Review** → `approve`/`reject`.
 3. **Adaptive replanning:** `POST /api/founders/{id}/plans/replan` → snapshots current task progress → provider call → deterministic constraint check (task coverage, dependency ordering, blocked/deferred rules, time budget) → `proposed` revision with `revision_number`/`change_summary`/`progress_snapshot`. The prior approved plan stays active until the revision is approved; a `409` guards against stale state.
 4. **Research / Writing:** `POST .../assistants/{research|writing}` → provider call → validated JSON → `workflow_executions.status='PROPOSED'` → review → `approve` → `execute` → `LocalWorkflowExecutor` writes a Knowledge Base doc or draft.
-5. **Market research:** `POST .../assistants/market` → quota check → Tavily search (fixed endpoint, no redirects, 12s timeout) → excerpts + model commentary → quote verification (each AI "quote" must verbatim-match a sentence in a retrieved excerpt) → `PROPOSED` report. `POST .../market/{id}/actions` converts a saved report's experiment/next step into a task or goal proposal that re-enters the normal approval lifecycle.
+5. **Market research:** `POST .../assistants/market` → quota check → web search via Brave or Tavily (fixed HTTPS endpoint, no redirects, 12s timeout) → excerpts + model commentary → quote verification (each AI "quote" must verbatim-match a sentence in a retrieved excerpt) → `PROPOSED` report. `POST .../market/{id}/actions` converts a saved report's experiment/next step into a task or goal proposal that re-enters the normal approval lifecycle.
 6. **Telegram:** webhook verifies `X-Telegram-Bot-Api-Secret-Token`, private-chat + sender checks, update-ID dedup; `/start CODE` links a chat to a founder via a 5-minute single-use hashed code. An external scheduler POSTs `/api/telegram/schedule` with a Bearer secret for daily notifications.
 7. **Optional n8n:** only `workflow_key='external_webhook_action'` executions that are `APPROVED` with `approved_version == proposal_version` are dispatched to `N8N_WEBHOOK_URL`.
 
@@ -73,7 +73,7 @@ All assistants share `SharedAIService` (`backend/app/ai/service.py`) and the `AI
 1. **Planning Assistant** (`backend/app/ai/planner.py` + `prompt.py`): organizes tasks by dependencies, deadlines, importance, urgency, and available minutes; rejects unknown/duplicate/completed task IDs. Adaptive revisions add deterministic progress constraints (`constrain_adaptive_plan`).
 2. **Research Assistant** (`backend/app/ai/research_assistant.py`): synthesizes founder-supplied notes and referenced KB docs into facts / interpretations / assumptions / next steps. No web browsing.
 3. **Writing Assistant** (`backend/app/ai/writing_assistant.py`): drafts launch checklists, outreach emails, social plans, briefs, interview scripts.
-4. **Market Research** (`backend/app/ai/market.py`): the only assistant that retrieves external data — via Tavily, server-side key, with citation verification as described above.
+4. **Market Research** (`backend/app/ai/market.py`): the only assistant that retrieves external data — via Brave or Tavily, server-side key, with citation verification as described above.
 
 ## Approval Lifecycles
 
@@ -112,6 +112,6 @@ Schema init is additive and repeatable: `CREATE TABLE IF NOT EXISTS`, guarded `A
 ## External Integrations Evaluation
 
 - **n8n (Optional):** SUL v1.0 license (free self-hosted; SaaS resale prohibited). Optional `N8nWebhookProvider` behind `AutomationProvider`; core works standalone.
-- **Tavily:** hosted search API; key server-side only; used solely by Market Research.
+- **Brave Search / Tavily:** hosted search APIs; keys server-side only; used solely by Market Research. `NEXTSTEP_SEARCH_PROVIDER` selects one.
 - **Telegram Bot API:** official bot platform; webhook + scheduler pattern, no polling worker.
 - **Flowise:** excluded (archived repo). **CRM:** deferred; `knowledge_documents` (`customer_discovery`) prepares for a future integration.
