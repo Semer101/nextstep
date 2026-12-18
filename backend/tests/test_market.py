@@ -90,6 +90,44 @@ def test_brave_filters_unsafe(client, path, brave_search):
     assert client.post(path, json=BRIEF).status_code == 502
 
 
+@pytest.fixture
+def serper_search(app, monkeypatch, mock_ai_provider_factory):
+    cfg = replace(app.state.settings, search_provider="serper",
+                  serper_api_key=secrets.token_urlsafe(), tavily_api_key="", brave_search_api_key="")
+    app.state.settings = cfg
+    app.state.ai_provider_override = mock_ai_provider_factory(ANSWER)
+    rows = [{"title": SOURCE["title"], "link": SOURCE["url"], "snippet": TEXT}]
+
+    def respond(self, request):
+        assert str(request.url) == "https://google.serper.dev/search"
+        assert request.headers["X-API-KEY"] == cfg.serper_api_key
+        return httpx.Response(200, json={"organic": rows})
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", respond)
+    return rows
+
+
+def test_serper_success(client, path, serper_search):
+    result = client.post(path, json=BRIEF)
+    assert result.status_code == 201
+    sources = result.json()["ai_output"]["sources"]
+    assert sources[0]["url"] == SOURCE["url"] and TEXT in sources[0]["excerpt"]
+
+
+def test_serper_no_key(client, path, app):
+    app.state.settings = replace(app.state.settings, search_provider="serper",
+                                 serper_api_key="", tavily_api_key="", brave_search_api_key="")
+    assert client.post(path, json=BRIEF).status_code == 503
+
+
+def test_serper_unavailable(client, path, serper_search, monkeypatch):
+    def fail(self, request):
+        raise httpx.ReadTimeout(request.headers["X-API-KEY"])
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", fail)
+    assert client.post(path, json=BRIEF).status_code == 503
+    assert client.app.state.settings.serper_api_key not in client.post(path, json=BRIEF).text
+
+
 def test_no_key(client, path):
     assert client.post(path, json=BRIEF).status_code == 503
     assert client.post(path, json=BRIEF | {"idea": "x" * 81}).status_code == 422

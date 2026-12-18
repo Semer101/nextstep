@@ -59,7 +59,7 @@ Verified in `backend/app/repository.py`, `backend/app/workflows/service.py`, and
 - **Isolation:** every workspace route validates the requested founder/resource against the `ownership` table; unowned resources return `404`. Founder profiles cannot be reassigned. Each account gets its own private demo workspace.
 - **Storage:** everything lives in a SQLite file (`backend/nextstep.db`) — profiles, tasks, goals, plans, knowledge docs, workflow payloads (including full AI input/output JSON), drafts, sessions, auth sessions, Telegram link state (hashed codes/tokens only).
 - **Local runtime (default):** with Ollama, business data never leaves the machine.
-- **Cloud providers:** if `openai_compatible` or a search provider is configured, the relevant payloads go to those third-party APIs — disclosed in `AI_DISCLOSURE.md`. Market Research sends **only the typed brief**, never other workspace data.
+- **Cloud providers:** if `openai_compatible` or a search provider (Tavily/Serper/Brave) is configured, the relevant payloads go to those third-party APIs — disclosed in `AI_DISCLOSURE.md`. Market Research sends **only the typed brief**, never other workspace data.
 - **Secrets:** API keys live only in env vars / `backend/.env` (gitignored); none are committed. Telegram stores link codes and bot tokens as SHA-256 digests where possible.
 - **Limitations:** no email verification, password reset, or account deletion; no audit log beyond workflow history; SQLite suits small deployments.
 

@@ -157,9 +157,31 @@ def _search_brave(cfg, query):
     return _screen_sources(rows, "description")
 
 
+def _search_serper(cfg, query):
+    if not cfg.serper_api_key:
+        raise HTTPException(503, "Live search is not configured. Use supplied material instead.")
+    try:
+        with httpx.Client(timeout=12, follow_redirects=False, trust_env=False) as client:
+            response = client.post(
+                "https://google.serper.dev/search",
+                headers={"X-API-KEY": cfg.serper_api_key, "Content-Type": "application/json"},
+                json={"q": query, "num": 5},
+            )
+            response.raise_for_status()
+            rows = response.json()["organic"]
+            if not isinstance(rows, list):
+                raise ValueError
+            rows = [{"title": r.get("title"), "url": r.get("link"), "snippet": r.get("snippet")}
+                    for r in rows if isinstance(r, dict)]
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, RecursionError):
+        raise HTTPException(503, "Live search unavailable. Retry later or use supplied material.") from None
+    return _screen_sources(rows, "snippet")
+
+
 def search(cfg, account, brief):
     provider = cfg.search_provider
-    api_key = cfg.brave_search_api_key if provider == "brave" else cfg.tavily_api_key if provider == "tavily" else ""
+    keys = {"brave": cfg.brave_search_api_key, "tavily": cfg.tavily_api_key, "serper": cfg.serper_api_key}
+    api_key = keys.get(provider, "")
     if not api_key:
         raise HTTPException(503, "Live search is not configured. Use supplied material instead.")
     reserve(cfg.db_path, account)
@@ -167,6 +189,8 @@ def search(cfg, account, brief):
     query = " ".join(brief.model_dump().values())
     if provider == "brave":
         return _search_brave(cfg, query)
+    if provider == "serper":
+        return _search_serper(cfg, query)
     if provider == "tavily":
         return _search_tavily(cfg, query)
     raise HTTPException(503, "Live search is not configured. Use supplied material instead.")

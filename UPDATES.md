@@ -225,3 +225,10 @@
 ## Search Provider Correction
 
 - Render default switched back to **Tavily** (`NEXTSTEP_SEARCH_PROVIDER=tavily`): Tavily's free tier (~1,000 credits/month) is sufficient — the earlier live-search failure was a missing `TAVILY_API_KEY` env var, not a paid-plan issue. Brave remains supported as an alternative provider.
+
+---
+
+## Serper Search Provider Added
+
+- `NEXTSTEP_SEARCH_PROVIDER=serper` + `SERPER_API_KEY` added as a third market-research backend (~2,500 free credits on signup at serper.dev) — alternative for deployments where tavily.com is unreachable. Same screening pipeline and quote verification; Serper `link`/`snippet` fields normalized to the shared source format.
+- 3 new Serper tests; backend suite now 128 tests.

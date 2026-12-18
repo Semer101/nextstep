@@ -36,7 +36,7 @@ flowchart TB
     subgraph External["External services (all optional)"]
         N8N["Self-hosted n8n<br/>N8N_WEBHOOK_URL only<br/>approved executions only"]
         TG["Telegram Bot API<br/>webhook + sendMessage"]
-        TV["Web search APIs (optional)<br/>Tavily (default) or Brave"]
+        TV["Web search APIs (optional)<br/>Tavily (default), Serper, or Brave"]
     end
 
     UI -->|"REST JSON /api/*<br/>session cookie + CSRF header"| Routes
@@ -62,7 +62,7 @@ flowchart TB
 2. **Plan generation:** `POST /api/founders/{id}/plans/generate` → provider call (1–2 attempts) → schema + task-ID validation → persisted as `plans.status='proposed'` → founder reviews in **Workflows → Plan Review** → `approve`/`reject`.
 3. **Adaptive replanning:** `POST /api/founders/{id}/plans/replan` → snapshots current task progress → provider call → deterministic constraint check (task coverage, dependency ordering, blocked/deferred rules, time budget) → `proposed` revision with `revision_number`/`change_summary`/`progress_snapshot`. The prior approved plan stays active until the revision is approved; a `409` guards against stale state.
 4. **Research / Writing:** `POST .../assistants/{research|writing}` → provider call → validated JSON → `workflow_executions.status='PROPOSED'` → review → `approve` → `execute` → `LocalWorkflowExecutor` writes a Knowledge Base doc or draft.
-5. **Market research:** `POST .../assistants/market` → quota check → web search via Brave or Tavily (fixed HTTPS endpoint, no redirects, 12s timeout) → excerpts + model commentary → quote verification (each AI "quote" must verbatim-match a sentence in a retrieved excerpt) → `PROPOSED` report. `POST .../market/{id}/actions` converts a saved report's experiment/next step into a task or goal proposal that re-enters the normal approval lifecycle.
+5. **Market research:** `POST .../assistants/market` → quota check → web search via Tavily, Serper, or Brave (fixed HTTPS endpoint, no redirects, 12s timeout) → excerpts + model commentary → quote verification (each AI "quote" must verbatim-match a sentence in a retrieved excerpt) → `PROPOSED` report. `POST .../market/{id}/actions` converts a saved report's experiment/next step into a task or goal proposal that re-enters the normal approval lifecycle.
 6. **Telegram:** webhook verifies `X-Telegram-Bot-Api-Secret-Token`, private-chat + sender checks, update-ID dedup; `/start CODE` links a chat to a founder via a 5-minute single-use hashed code. An external scheduler POSTs `/api/telegram/schedule` with a Bearer secret for daily notifications.
 7. **Optional n8n:** only `workflow_key='external_webhook_action'` executions that are `APPROVED` with `approved_version == proposal_version` are dispatched to `N8N_WEBHOOK_URL`.
 
@@ -112,6 +112,6 @@ Schema init is additive and repeatable: `CREATE TABLE IF NOT EXISTS`, guarded `A
 ## External Integrations Evaluation
 
 - **n8n (Optional):** SUL v1.0 license (free self-hosted; SaaS resale prohibited). Optional `N8nWebhookProvider` behind `AutomationProvider`; core works standalone.
-- **Brave Search / Tavily:** hosted search APIs; keys server-side only; used solely by Market Research. `NEXTSTEP_SEARCH_PROVIDER` selects one.
+- **Tavily / Serper / Brave Search:** hosted search APIs; keys server-side only; used solely by Market Research. `NEXTSTEP_SEARCH_PROVIDER` selects one.
 - **Telegram Bot API:** official bot platform; webhook + scheduler pattern, no polling worker.
 - **Flowise:** excluded (archived repo). **CRM:** deferred; `knowledge_documents` (`customer_discovery`) prepares for a future integration.

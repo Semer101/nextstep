@@ -17,7 +17,7 @@
 
 **Command:** `backend\.venv\Scripts\pytest.exe backend\tests -q --cov=backend/app`
 
-- **Collected / Passed:** 125 / 125
+- **Collected / Passed:** 128 / 128
 - **Failed / Skipped:** 0 / 0
 - **Overall Backend Coverage:** **92%** (2,044 statements, 158 missed)
 
