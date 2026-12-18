@@ -58,6 +58,9 @@ def generate_plan(
         raise HTTPException(status_code=502, detail="Invalid AI response. Retry with a shorter request.") from None
 
     with db_session(request.app.state.settings.db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if repository.snapshot_task_progress(conn, founder_id) != current_progress_snapshot(tasks):
+            raise HTTPException(status_code=409, detail="Task progress changed during planning. Please retry.")
         return repository.create_proposed_plan(
             conn=conn,
             founder_id=founder_id,
@@ -121,6 +124,7 @@ def replan_from_progress(
 
     change_summary = summarize_progress_changes(prior_plan, recorded_snapshot, available_minutes)
     with db_session(request.app.state.settings.db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
         current_approved = repository.get_latest_plan_by_status(conn, founder_id, "approved")
         if not current_approved or current_approved.id != prior_plan.id:
             raise HTTPException(status_code=409, detail="The approved plan changed during replanning. Try again.")

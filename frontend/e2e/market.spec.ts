@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("research can switch back to supplied notes when live search is disabled", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Email").fill(`market-${Date.now()}@example.org`);
   await page.getByLabel("Password").fill("test-only-passphrase");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -23,7 +23,7 @@ test("research can switch back to supplied notes when live search is disabled", 
 });
 test("switching workspaces clears unfinished tasks and waits for the selected data", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Email").fill(`switch-${Date.now()}@example.org`);
   await page.getByLabel("Password").fill("test-only-passphrase");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -45,4 +45,26 @@ test("switching workspaces clears unfinished tasks and waits for the selected da
   await expect(selector).toHaveValue(String(id));
   await expect(draft).toHaveValue("");
   await expect(page.getByText("Research potential suppliers", { exact: true })).toHaveCount(0);
+});
+
+test("Try the demo requires authentication and isolates two visitors", async ({ browser, page, baseURL }) => {
+  const other = await browser.newPage({ baseURL });
+  const ids = [];
+  for (const visitor of [page, other]) {
+    await visitor.goto("/");
+    await visitor.getByRole("button", { name: /Try the demo/i }).first().click();
+    await expect(visitor.getByLabel("Email")).toBeVisible();
+    await visitor.getByLabel("Email").fill(`demo-${Date.now()}@example.org`);
+    await visitor.getByLabel("Password").fill("test-only-passphrase");
+    await visitor.getByRole("button", { name: "Create account" }).click();
+    const workspace = visitor.getByLabel("Active workspace");
+    await expect(workspace).toContainText("Atelier Nord (Demo)");
+    ids.push(await workspace.inputValue());
+  }
+  expect(ids[0]).not.toEqual(ids[1]);
+  for (const [index, visitor] of [page, other].entries()) {
+    const response = await visitor.request.get(`/api/founders/${ids[1-index]}/tasks`);
+    expect(response.status()).toBe(404);
+  }
+  await other.close();
 });

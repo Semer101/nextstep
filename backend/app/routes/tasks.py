@@ -28,7 +28,10 @@ def list_tasks(founder_id: int, request: Request) -> list[TaskOut]:
 @router.patch("/api/tasks/{task_id}", response_model=TaskOut)
 def update_task(task_id: int, payload: TaskUpdate, request: Request) -> TaskOut:
     with db_session(request.app.state.settings.db_path) as conn:
-        task = repository.update_task(conn, task_id, payload)
+        try:
+            task = repository.update_task(conn, task_id, payload)
+        except repository.TaskConflict:
+            raise HTTPException(status_code=409, detail="Task changed. Refresh and review it before saving.") from None
         if not task:
             raise HTTPException(status_code=404, detail="Task not found.")
         return task

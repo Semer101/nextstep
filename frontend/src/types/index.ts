@@ -23,6 +23,8 @@ export interface FounderCreate {
   available_minutes_per_day: number;
 }
 
+export type TaskUpdate = Partial<TaskCreate> & { expected_updated_at?: string };
+
 export interface Task {
   id: number;
   founder_id: number;

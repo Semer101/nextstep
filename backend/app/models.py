@@ -51,6 +51,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    expected_updated_at: Optional[str] = Field(None, max_length=64)
     title: Optional[str] = Field(None, min_length=1, max_length=160)
     description: Optional[str] = Field(None, max_length=1000)
     deadline: Optional[str] = Field(None, max_length=40)

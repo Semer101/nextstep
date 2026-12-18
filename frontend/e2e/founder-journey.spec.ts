@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Email").fill(`founder-${Date.now()}@example.org`);
   await page.getByLabel("Password").fill("test-only-passphrase");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -106,6 +106,7 @@ test("session survives reload and logout requires a fresh login", async ({ page 
   await expect(page.getByText(email)).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Founder Setup" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("test-only-passphrase");
   await page.getByRole("button", { name: "Sign in" }).click();

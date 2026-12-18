@@ -263,6 +263,7 @@ def init_db(db_path: str) -> None:
         task_columns = {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}
         if "is_delayed" not in task_columns:
             conn.execute("ALTER TABLE tasks ADD COLUMN is_delayed INTEGER NOT NULL DEFAULT 0 CHECK (is_delayed IN (0,1))")
+        conn.execute("UPDATE tasks SET is_delayed=0 WHERE status='completed' AND is_delayed=1")
         plan_columns = {row["name"] for row in conn.execute("PRAGMA table_info(plans)")}
         plan_migrations = {
             "revision_number": "INTEGER NOT NULL DEFAULT 1",

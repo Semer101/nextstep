@@ -7,6 +7,7 @@ import type {
   ImportanceLevel,
   Task,
   TaskCreate,
+  TaskUpdate,
   TaskStatus,
   UrgencyLevel,
 } from "../types";
@@ -21,7 +22,7 @@ interface TasksPageProps {
   onUpdateGoal: (goalId: number, payload: Partial<GoalCreate>) => Promise<void>;
   onDeleteGoal: (goalId: number) => Promise<void>;
   onCreateTask: (payload: TaskCreate) => Promise<void>;
-  onUpdateTask: (taskId: number, payload: Partial<TaskCreate>) => Promise<void>;
+  onUpdateTask: (taskId: number, payload: TaskUpdate) => Promise<void>;
   onDeleteTask: (taskId: number) => Promise<void>;
 }
 
@@ -49,6 +50,7 @@ export function TasksPage({
   onDeleteTask,
 }: TasksPageProps) {
   const [form, setForm] = useState<TaskCreate>(EMPTY_FORM);
+  const [editVersion, setEditVersion] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +74,7 @@ export function TasksPage({
 
   function startEdit(task: Task) {
     setEditingId(task.id);
+    setEditVersion(task.updated_at);
     setForm({
       title: task.title,
       description: task.description,
@@ -100,7 +103,7 @@ export function TasksPage({
         deadline: form.deadline?.trim() ? form.deadline.trim() : null,
       };
       if (editingId !== null) {
-        await onUpdateTask(editingId, payload);
+        await onUpdateTask(editingId, { ...payload, expected_updated_at: editVersion });
         setEditingId(null);
       } else {
         await onCreateTask(payload);
@@ -316,7 +319,8 @@ export function TasksPage({
             <label className="flex items-center gap-2 text-sm text-graphite">
               <input
                 type="checkbox"
-                checked={form.is_delayed ?? false}
+                disabled={form.status === "completed"}
+                checked={form.status !== "completed" && !!form.is_delayed}
                 onChange={(e) => setForm({ ...form, is_delayed: e.target.checked })}
                 className="h-4 w-4 accent-olive"
               />
@@ -326,7 +330,7 @@ export function TasksPage({
             <Field label="Status">
               <select
                 value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
+                onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus, is_delayed: e.target.value === "completed" ? false : form.is_delayed })}
                 className="ns-input"
               >
                 <option value="todo">To do</option>

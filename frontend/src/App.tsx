@@ -22,13 +22,14 @@ import type {
   PlanItem,
   Task,
   TaskCreate,
+  TaskUpdate,
   TaskStatus,
   TimeSavedSummary,
   WorkflowDefinition,
   WorkflowExecution,
 } from "./types";
 
-export function App() {
+export function App({ openDemo = false }: { openDemo?: boolean }) {
   const [founders, setFounders] = useState<Founder[]>([]);
   const [activeFounderId, setActiveFounderId] = useState<number | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -100,8 +101,14 @@ export function App() {
   );
 
   useEffect(() => {
-    void refreshFounders().catch(() => setSwitchError(true));
-  }, [refreshFounders]);
+    let active = true;
+    async function initialize() {
+      const preferred = openDemo ? (await api.seedDemo()).id : undefined;
+      if (active) await refreshFounders(preferred);
+    }
+    void initialize().catch(() => { if (active) setSwitchError(true); });
+    return () => { active = false; };
+  }, [refreshFounders, openDemo]);
 
   async function handleSelectFounder(id: number) {
     targetWorkspace.current = id;
@@ -170,7 +177,7 @@ export function App() {
     await loadFounderWorkspace(activeFounderId);
   }
 
-  async function handleUpdateTask(taskId: number, payload: Partial<TaskCreate>) {
+  async function handleUpdateTask(taskId: number, payload: TaskUpdate) {
     if (!activeFounderId) return;
     await api.updateTask(taskId, payload);
     await loadFounderWorkspace(activeFounderId);

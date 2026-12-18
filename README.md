@@ -70,7 +70,7 @@ npm run build
 ## Sign-in and Demo Workspace
 
 The app requires an account and keeps founder workspaces scoped to that account. The landing page's
-**Try the demo** option signs in to a seeded demo account and opens its private demo workspace.
+**Try the demo** asks you to register or sign in, then opens a private fictional workspace for your account. See [integration notes](INTEGRATION.md) for the pre-deployment account retirement procedure.
 New users can create an account and then load their own demo workspace from the sidebar.
 
 ## Demo Workspace
