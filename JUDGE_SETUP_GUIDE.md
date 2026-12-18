@@ -1,20 +1,22 @@
 # Judge Setup Guide — NextStep
 
-Everything below is **free**. Pick one path.
+Everything below is **free**. Pick one path. An account is required — register
+takes ~30 seconds.
 
 ---
 
-## Path A — Hosted (fastest, ~2 minutes)
+## Path A — Hosted (fastest, ~3 minutes)
 
 If the Render deployment is live (check the repo README / Devpost for the `*.onrender.com` URL):
 
 1. Open the URL. If it shows a cold-start delay, wait ~60 seconds and refresh.
-2. Click **Load Atelier Nord demo** in the left sidebar — a fictional workspace appears (idempotent; safe to click again).
-3. Explore: **Command Center → Tasks & Goals → AI Assistants → Workflows → Knowledge Base → Progress**.
+2. **Register an account** (any email + a password of 12+ characters — no verification needed).
+3. Click **Load Atelier Nord demo** in the left sidebar — a private fictional workspace appears for your account (idempotent; safe to click again).
+4. Explore: **Command Center → Tasks & Goals → AI Assistants → Workflows → Knowledge Base → Progress → Founder Setup**.
 
-**AI features on the hosted URL** require the deployer to have set `OPENAI_API_KEY`. If plan generation returns an error, everything else still works — you can review the seeded proposed plan in **Workflows** and approve/reject it without any AI call.
+**AI features on the hosted URL** require the deployer to have set `OPENAI_API_KEY` (and `TAVILY_API_KEY` for live market search). If generation returns an error, everything else still works — you can review the seeded proposed plan and proposals in **Workflows** and approve/reject/execute them without any AI call.
 
-> Note: Render free tier sleeps when idle and resets its database on redeploy — if the demo workspace is gone, click **Load Atelier Nord demo** again.
+> Note: Render free tier sleeps when idle and resets its database on redeploy — if your account or demo workspace is gone, register again and click **Load Atelier Nord demo**.
 
 ## Path B — Local (fully free, no API keys)
 
@@ -29,22 +31,25 @@ If the Render deployment is live (check the repo README / Devpost for the `*.onr
 cd backend
 python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --env-file backend/.env --port 8000
 ```
 
-### 2. Local AI (for live plan/research/writing generation)
+(Keep `--env-file backend/.env` only if you created one; it's optional.)
+
+### 2. Local AI (for live plan/research/writing/market generation)
 
 ```powershell
 ollama pull qwen2.5:3b   # ~2 GB, open-weight, Apache 2.0
 ollama serve             # keep running while you use the app
 ```
 
-No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`.
+No API key needed. Default config already points at `http://localhost:11434` with `qwen2.5:3b`. For live **market search** you additionally need a free `TAVILY_API_KEY` in `backend/.env`; without it that one feature returns `503` and supplied-material research still works.
 
 ### 3. Frontend + backend together
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run build            # produces frontend/dist, which FastAPI serves
 cd ..\backend
 .\.venv\Scripts\uvicorn.exe app.main:app --port 8000
@@ -54,15 +59,16 @@ Open **http://127.0.0.1:8000** — the built frontend is served by FastAPI at th
 
 *(Dev mode alternative: `npm run dev` in `frontend/` → http://localhost:5173, proxies `/api` to `:8000`.)*
 
-### 4. Seed the demo workspace
+### 4. Register, then seed the demo
 
-Click **Load Atelier Nord demo** in the sidebar, or:
+1. Open the app → **register** (email + 12+ char password).
+2. Click **Load Atelier Nord demo** in the sidebar, or:
 
 ```powershell
 curl -X POST http://127.0.0.1:8000/api/demo/seed
 ```
 
-Idempotent — never duplicates. Reset only demo data via the demo chip → **Reset** or `POST /api/demo/reset`.
+Idempotent — never duplicates. Each account gets its own private demo copy. Reset only demo data via the demo chip → **Reset** or `POST /api/demo/reset`.
 
 ## Without any AI provider
 
@@ -73,19 +79,20 @@ The entire product works except live AI generation:
 
 ## Suggested 10-minute judge tour
 
-1. Command Center — business overview, today's priorities, pending approvals, real activity feed.
-2. Tasks & Goals — 12 interconnected tasks, filters, dependencies.
-3. AI Assistants → Planning — generate a plan (needs Ollama or API key) **or** skip to Workflows.
-4. Workflows — Plan Review: reorder/adjust the proposed plan, read assumptions & blockers, **Approve Plan** (the human checkpoint — prior approved plan becomes `superseded`).
-5. Workflows — the pending "weekly planning summary" proposal: approve, then execute; inspect the EXECUTED research/writing items and the KB doc + draft they produced.
-6. Knowledge Base — 5 docs + the research doc created by the executed workflow.
-7. Progress & Time Saved — measured session records and the honest methodology note.
+1. Register → Load Atelier Nord demo → **Command Center** (overview, today's priorities, pending approvals).
+2. **Tasks & Goals** — 12 interconnected tasks, filters, dependencies, delay flags.
+3. **AI Assistants → Planning** — either generate a plan live (needs Ollama/API key) or **Replan from progress** after marking a task complete/delayed (needs provider too). Skip to Workflows if offline.
+4. **Workflows → Plan Review** — reorder/adjust the proposed plan, read assumptions & blockers, **Approve Plan** (the human checkpoint — prior approved plan becomes `superseded`).
+5. **Workflows** — pending proposals: approve → execute; inspect EXECUTED research/writing items and the KB doc + draft they produced.
+6. **AI Assistants → Research → Supplied material** — synthesize founder notes (provider needed), or inspect the seeded executed synthesis.
+7. **Founder Setup** — Telegram panel shows "unavailable" without credentials (by design); profile editing and timezone fields are visible.
+8. **Knowledge Base / Progress & Time Saved** — docs, drafts, measured sessions, honest methodology note.
 
 ## Running the tests (optional)
 
 ```powershell
-backend\.venv\Scripts\pytest.exe backend\tests -v   # 63 tests, no Ollama needed (mocked providers)
-cd frontend; npm test                                # 12 vitest tests
+backend\.venv\Scripts\pytest.exe backend\tests -v   # 121 tests, no Ollama needed (mocked providers)
+cd frontend; npm test                                # 16 vitest tests
 cd frontend; npm run build                           # production build check
 cd frontend; npm run test:e2e                        # Playwright E2E (needs backend on :8000 + separate DB env var — see TESTING.md)
 ```
@@ -96,5 +103,8 @@ cd frontend; npm run test:e2e                        # Playwright E2E (needs bac
 | --- | --- |
 | `503` on plan generation | Start `ollama serve` and confirm `ollama pull qwen2.5:3b` completed |
 | `503` on hosted URL | `OPENAI_API_KEY` not set on Render — use Path B or review seeded proposals |
+| `503` on live market research only | `TAVILY_API_KEY` unset — use supplied-material research instead |
+| `401` after some time | Session expired (12h) — sign in again |
+| `429` on login | Too many attempts — wait 10 minutes |
 | Port 8000 in use | Use `--port 8010` and open `http://127.0.0.1:8010` |
 | Demo data missing after redeploy | Click **Load Atelier Nord demo** again (idempotent) |

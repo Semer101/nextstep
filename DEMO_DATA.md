@@ -1,6 +1,6 @@
 # Demo Data — Atelier Nord
 
-A comprehensive, fictional demo workspace for NextStep, persisted entirely through the backend API and SQLite database. All records are marked as demo data and are isolated to a single demo founder workspace — real founder data is never touched.
+A comprehensive, fictional demo workspace for NextStep, persisted entirely through the backend API and SQLite database. All records are marked as demo data. Each account gets its **own private copy** — the demo founder is owned through the `ownership` table like any other profile, so one user's demo edits never appear in another account.
 
 ## The workspace
 
@@ -35,8 +35,8 @@ curl -X POST http://localhost:8000/api/demo/reset
 # In the UI: sidebar → demo workspace chip → "Reset"
 ```
 
-- `POST /api/demo/seed` returns the existing demo founder if already seeded (HTTP 201 either way).
-- `POST /api/demo/reset` deletes only the founder named `Atelier Nord (Demo)`; all related rows cascade. Returns 404 if no demo workspace exists. Real founders are untouched.
+- `POST /api/demo/seed` returns the account's existing demo founder if already seeded (HTTP 201 either way). Seeding requires a signed-in session.
+- `POST /api/demo/reset` deletes only the caller's demo founder (`Atelier Nord (Demo)`); all related rows cascade, including Telegram links and market-request quota rows scoped to that account's demo. Returns 404 if no demo workspace exists. Other accounts' data is untouched.
 - Verified by `backend/tests/test_demo_seed.py`.
 
 ## Honesty guarantees

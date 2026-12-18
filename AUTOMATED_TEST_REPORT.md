@@ -1,48 +1,45 @@
 # Automated Test Report — NextStep
 
-**Date:** 2026-12-17 (updated post-Phase 3)  
-**Environment:** Windows, Python 3.13.7, Node v22.20.0, npm 11.11.0
+**Date:** 2026-02 (post-integration, verified on the final merged tree)  
+**Environment:** Windows, Python 3.13.7, Node v22+, npm
 
 ---
 
 ## 1. Testing Frameworks & Configuration
 
-- **Backend:** `pytest 9.2.0` + `pytest-cov 7.1.0` + FastAPI `TestClient`, using isolated temporary SQLite databases per test (`tempfile.TemporaryDirectory()`).
-- **Frontend Unit & Component:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `@testing-library/user-event` + `jsdom`.
-- **End-to-End (E2E):** `@playwright/test` with Chromium headless (`127.0.0.1:15173` Vite + `127.0.0.1:18000` FastAPI + isolated temp SQLite DB).
+- **Backend:** `pytest` + `pytest-cov` + FastAPI `TestClient`, isolated temporary SQLite databases per test.
+- **Frontend Unit & Component:** `vitest` + `@testing-library/react` + `jsdom`.
+- **End-to-End (E2E):** `@playwright/test` with Chromium headless (Vite `:15173` + FastAPI `:18000` + isolated temp SQLite DB).
 
 ---
 
 ## 2. Backend Test Results
 
-**Command:** `backend\.venv\Scripts\pytest.exe backend\tests -v --cov=backend/app --cov-report=term-missing`
+**Command:** `backend\.venv\Scripts\pytest.exe backend\tests -q --cov=backend/app`
 
-- **Collected:** 63 tests
-- **Passed:** 63
-- **Failed:** 0
-- **Skipped:** 0
-- **Overall Backend Coverage:** **91%** (`1282` statements, `113` missed)
+- **Collected / Passed:** 121 / 121
+- **Failed / Skipped:** 0 / 0
+- **Overall Backend Coverage:** **92%** (2,044 statements, 158 missed)
 
 ### Backend Test Modules
 
-| Module | Scope | Type |
-| --- | --- | --- |
-| `backend/tests/test_foundation.py` | Health check, founder lifecycle, demo seed | Real FastAPI + SQLite |
-| `backend/tests/test_founders.py` | Founder CRUD, 404s, 422 validation | Real FastAPI + SQLite |
-| `backend/tests/test_goals.py` | Goal CRUD, validation, founder isolation | Real FastAPI + SQLite |
-| `backend/tests/test_tasks.py` | Task CRUD, optional deadlines, validation, isolation | Real FastAPI + SQLite |
-| `backend/tests/test_ai_planner.py` | Valid/invalid AI JSON, retries, 503/502 handling, timeouts | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_plan_approval.py` | `PROPOSED → APPROVED/REJECTED → SUPERSEDED`, cross-founder guard | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_research_assistant.py` | Fact separation, source URL/date preservation, error handling | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_writing_assistant.py` | All 5 draft types, corrective retry, draft isolation | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_knowledge.py` | Knowledge Base CRUD, search (`q`), `doc_type` filter, isolation | Real FastAPI + SQLite |
-| `backend/tests/test_workflows.py` | Workflow definitions, n8n timeout/success, duplicate execution guard | Mocked `httpx.Client.post` + Real FastAPI/SQLite |
-| `backend/tests/test_workflow_approval_security.py` | Unapproved/rejected execution blocks, version mismatch, replay blocks | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_time_saved.py` | Baseline vs. assisted sessions, missing-data guard, negative rejection | Real FastAPI + SQLite |
-| `backend/tests/test_api_validation.py` | Malformed JSON, 405 method errors, no secret/DB path leaks | Real FastAPI + SQLite |
-| `backend/tests/test_database.py` | Schema tables, foreign-key cascade delete, transaction rollback | Real SQLite |
-| `backend/tests/test_founder_os.py` | Integrated Founder OS workflow verification | Mocked AI Provider + Real FastAPI/SQLite |
-| `backend/tests/test_demo_seed.py` | Demo seed idempotency, demo-scoped reset isolation | Real FastAPI + SQLite |
+| Module | Scope |
+| --- | --- |
+| `test_foundation.py` | Health check, founder lifecycle, demo seed |
+| `test_auth.py` | Registration, login, session restore/logout, CSRF, throttling, ownership isolation, `is_demo` scoping |
+| `test_founders.py` / `test_goals.py` / `test_tasks.py` | CRUD, validation, founder isolation, `expected_updated_at` conflict handling |
+| `test_ai_planner.py` | Valid/invalid AI JSON, retries, 503/502 handling, timeouts |
+| `test_adaptive_planning.py` | Replan revisions, progress snapshots, constraint enforcement, stale-state 409s |
+| `test_plan_approval.py` | `PROPOSED → APPROVED/REJECTED → SUPERSEDED`, conditional updates |
+| `test_research_assistant.py` / `test_writing_assistant.py` | Fact separation, source preservation, all draft types, retry |
+| `test_market.py` | Tavily quota, quote verification, prompt-injection screening, report/action lifecycle, approved-plan immutability |
+| `test_telegram.py` | Webhook secret auth, private-chat/sender checks, link codes, scheduler bearer auth, delivery dedup |
+| `test_knowledge.py` | KB CRUD, search, filters, isolation |
+| `test_workflows.py` / `test_workflow_approval_security.py` | Definitions, n8n dispatch, unapproved/rejected/version-mismatch/replay blocks |
+| `test_time_saved.py` | Baseline vs. assisted sessions, missing-data guard |
+| `test_api_validation.py` | Malformed JSON, 405s, no secret/DB path leaks |
+| `test_database.py` | Schema, foreign-key cascade, transaction rollback, migration repeatability |
+| `test_founder_os.py` / `test_demo_seed.py` | Integrated flows; demo idempotency + per-account reset isolation |
 
 ---
 
@@ -50,11 +47,9 @@
 
 **Command:** `cd frontend; npm test`
 
-- **Test Files:** 3 passed (`apiClient.test.ts`, `components.test.tsx`, `pages.test.tsx`)
-- **Tests Collected / Passed:** 12 / 12
-- **Failed:** 0
-- **Skipped:** 0
-- **Type:** Component & API client tests with mocked `fetch` and mocked callbacks.
+- **Test Files:** 5 passed
+- **Tests:** 16 / 16 passed, 0 failed
+- Covers API client (auth/CSRF headers), shared components, pages, market research UI, Telegram panel.
 
 ---
 
@@ -62,33 +57,31 @@
 
 **Command:** `cd frontend; npm run build` (`tsc -b && vite build`)
 
-- **Result:** Passed (0 TypeScript errors, bundle `dist/assets/index-C29r5cpJ.js` 229.55 kB built in 3.79s).
+- **Result:** Passed — 0 TypeScript errors; `dist/assets/index-*.js` ≈ 267 kB (74 kB gzip), CSS ≈ 26 kB.
 
 ---
 
 ## 5. End-to-End Test Results (Playwright)
 
-**Command:** `cd frontend; npx playwright test`
+**Command:** `cd frontend; npm run test:e2e`
 
-- **Tests Collected / Passed:** 2 / 2 (7.2s)
-- **Failed:** 0
-- **Skipped:** 0
-- **Type:** Real Chromium browser + live Vite dev server + live FastAPI backend + isolated temporary SQLite database; AI plan generation endpoint (`**/api/founders/*/plans/generate`) intercepted with deterministic JSON so E2E runs without requiring Ollama.
+- **Tests:** 6 / 6 passed (~23s, Chromium headless)
+- Specs: `founder-journey` (setup → goal/task → KB search → progress; demo + plan generation; session persistence/logout) and `market` (supplied-material fallback, workspace switching, auth-gated demo isolation between two visitors).
+- Live FastAPI + SQLite + Vite; AI plan generation intercepted with deterministic JSON.
 
 ---
 
-## 6. Defects Discovered & Fixed During Testing
+## 6. Migration Verification
 
-1. **Workflow `FAILED` Status Rolled Back on External Provider Error (`backend/app/routes/workflows.py`):**
-   - *Defect:* `execute_approved_workflow` called `repository.mark_workflow_failed(...)` inside the same `db_session` context manager that rolled back the transaction when `AutomationProviderError` was raised. As a result, failed n8n webhook executions reverted to `APPROVED` instead of persisting `FAILED`.
-   - *Fix:* Updated `execute_workflow` in `backend/app/routes/workflows.py` to persist `mark_workflow_failed` in a fresh committed `db_session` before raising `HTTPException(502)`. Verified by `test_n8n_webhook_dispatch_success_and_failure_modes`.
-2. **Test TypeScript Definitions for `@testing-library/jest-dom` (`frontend/src/__tests__/`):**
-   - *Defect:* `tsc -b` during `npm run build` failed to resolve `.toBeInTheDocument()` in Vitest test files.
-   - *Fix:* Added `import "@testing-library/jest-dom/vitest"` to the component and page test files; `tsc -b && vite build` now passes cleanly.
+- `init_db` run twice against a **real pre-integration database** (11 tables, no revision columns): all 19 tables created, `is_delayed` + `revision_number`/`revision_of_plan_id`/`change_summary_json`/`progress_snapshot_json` columns added via guarded `ALTER TABLE`, existing founder/task rows preserved, second run is a no-op.
 
 ---
 
 ## 7. Tests Requiring Real External Services (Not Executed Live)
 
-- **Live Ollama Inference:** `ollama` is not installed on this machine; `OllamaProvider.generate_json` HTTP 200/404 paths against a live Ollama daemon were not executed live (connect/timeout error paths were verified via `monkeypatch`).
-- **Live n8n Webhook:** No live n8n instance was running; `N8nWebhookProvider` was verified against mocked `httpx.Client.post` responses.
+- **Live Ollama/OpenAI inference** — providers are mocked in tests; prompts/schemas are exercised, real model output is not.
+- **Live Tavily search** — HTTP layer mocked; quote-verification logic tested against controlled excerpts.
+- **Live Telegram webhook/delivery** — Bot API HTTP calls intercepted; real chat delivery untested.
+- **Live n8n webhook** — `httpx` mocked.
+
+A staging pass with fictional data is recommended before judges arrive (see SETUP.md §7).

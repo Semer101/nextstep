@@ -2,27 +2,30 @@
 
 ## System Overview
 
-NextStep is a lightweight Founder Operating System that separates presentation (React + TypeScript SPA), business rules and persistence (FastAPI + SQLite), and modular AI assistants (shared `SharedAIService` + pluggable model provider + Pydantic validation). Every AI output passes through a **server-enforced human approval checkpoint** before it can take effect.
+NextStep is a lightweight Founder Operating System that separates presentation (React + TypeScript SPA), identity and business rules (FastAPI + SQLite), and modular AI assistants (shared `SharedAIService` + pluggable model provider + Pydantic validation). Every AI output passes through a **server-enforced human approval checkpoint** before it can take effect, and every founder workspace is scoped to an authenticated account.
 
 ## Architecture Diagram
 
 ```mermaid
 flowchart TB
     subgraph Client["Browser — React + TypeScript + Tailwind SPA"]
-        UI["Founder OS UI<br/>Command Center · Tasks & Goals · AI Assistants<br/>Knowledge Base · Workflows · Progress"]
+        UI["Founder OS UI<br/>AuthGate → Command Center · Tasks & Goals<br/>AI Assistants · Knowledge Base · Workflows<br/>Progress · Founder Setup"]
     end
 
     subgraph Backend["FastAPI Backend (single process)"]
         direction TB
-        Routes["API Routers<br/>founders · goals · tasks · plans<br/>knowledge · assistants · workflows · demo"]
-        Guard["Approval Guards (repository.py)<br/>proposed-only edits · version matching<br/>supersede-on-approve"]
+        Auth["Auth layer (auth.py)<br/>Argon2id passwords · SHA-256 session tokens<br/>__Host- cookies · CSRF · login throttling"]
+        Guard["Ownership guard<br/>ownership table → every workspace route<br/>validates founder_id / task_id / plan_id / ..."]
+        Routes["API Routers<br/>auth · founders · goals · tasks · plans<br/>knowledge · assistants · market · workflows<br/>demo · telegram"]
         Shared["SharedAIService<br/>JSON extraction · Pydantic schema validation<br/>1 corrective retry"]
-        Assistants["Three Assistants<br/>Planning · Research · Writing"]
+        Assistants["Assistants<br/>Planning (+adaptive replan) · Research<br/>Writing · Market research"]
         ExecLayer["WorkflowExecutionService<br/>LocalWorkflowExecutor<br/>Optional N8nWebhookProvider"]
+        Telegram["Telegram module<br/>webhook (secret header) · link codes<br/>commands · notification scheduler"]
+        Tavily["Tavily client<br/>fixed HTTPS endpoint · quota ·<br/>excerpt-bound quote verification"]
     end
 
-    subgraph Data["SQLite (nextstep.db)"]
-        DB[("10 tables:<br/>founders · tasks · goals · plans · plan_items<br/>planning_sessions · knowledge_documents<br/>workflow_definitions · workflow_executions<br/>assistant_drafts")]
+    subgraph Data["SQLite (nextstep.db — 19 tables)"]
+        DB[("founders · accounts · ownership<br/>auth_sessions · auth_attempts<br/>market_requests<br/>telegram_tokens · telegram_links<br/>telegram_updates · telegram_deliveries<br/>tasks · goals · plans · plan_items<br/>planning_sessions · knowledge_documents<br/>workflow_definitions · workflow_executions<br/>assistant_drafts")]
     end
 
     subgraph AI["Runtime AI Provider (env-configured)"]
@@ -30,84 +33,85 @@ flowchart TB
         Cloud["OpenAICompatibleProvider (optional)<br/>OPENAI_BASE_URL / KEY / MODEL<br/>e.g. gpt-4o-mini on Render"]
     end
 
-    subgraph External["Optional External"]
+    subgraph External["External services (all optional)"]
         N8N["Self-hosted n8n<br/>N8N_WEBHOOK_URL only<br/>approved executions only"]
+        TG["Telegram Bot API<br/>webhook + sendMessage"]
+        TV["Tavily Search API<br/>TAVILY_API_KEY only"]
     end
 
-    UI -->|"REST JSON /api/*"| Routes
-    Routes --> Guard
+    UI -->|"REST JSON /api/*<br/>session cookie + CSRF header"| Routes
+    Routes --> Auth
+    Auth --> Guard
     Guard --> DB
     Routes --> Shared
     Shared --> Assistants
     Assistants -->|"generate_json()"| Ollama
     Assistants -->|"generate_json()"| Cloud
+    Assistants --> Tavily
+    Tavily --> TV
     Routes --> ExecLayer
     ExecLayer -->|"writes KB docs / drafts / history"| DB
     ExecLayer -.->|"only if APPROVED + version match"| N8N
+    Telegram --> TG
+    Telegram --> DB
 ```
 
 ### Request flows
 
-1. **Plan generation:** `POST /api/founders/{id}/plans/generate` → provider call (1–2 attempts) → schema + task-ID validation → persisted as `plans.status='proposed'` → founder reviews in **Workflows → Plan Review** → `approve`/`reject`.
-2. **Research / Writing:** `POST .../assistants/{research|writing}` → provider call → validated JSON → persisted as `workflow_executions.status='PROPOSED'` → founder reviews assumptions → `approve` → `execute` → `LocalWorkflowExecutor` writes a Knowledge Base doc or an `assistant_drafts` row.
-3. **Optional n8n:** only `workflow_key='external_webhook_action'` executions that are `APPROVED` with `approved_version == proposal_version` are dispatched to `N8N_WEBHOOK_URL`; otherwise the local executor handles everything.
+1. **Auth:** `POST /api/auth/register|login` → Argon2id verify → SHA-256-hashed session token in a `__Host-` HttpOnly cookie + CSRF token → every workspace route checks the session and `ownership` row for the requested founder/resource.
+2. **Plan generation:** `POST /api/founders/{id}/plans/generate` → provider call (1–2 attempts) → schema + task-ID validation → persisted as `plans.status='proposed'` → founder reviews in **Workflows → Plan Review** → `approve`/`reject`.
+3. **Adaptive replanning:** `POST /api/founders/{id}/plans/replan` → snapshots current task progress → provider call → deterministic constraint check (task coverage, dependency ordering, blocked/deferred rules, time budget) → `proposed` revision with `revision_number`/`change_summary`/`progress_snapshot`. The prior approved plan stays active until the revision is approved; a `409` guards against stale state.
+4. **Research / Writing:** `POST .../assistants/{research|writing}` → provider call → validated JSON → `workflow_executions.status='PROPOSED'` → review → `approve` → `execute` → `LocalWorkflowExecutor` writes a Knowledge Base doc or draft.
+5. **Market research:** `POST .../assistants/market` → quota check → Tavily search (fixed endpoint, no redirects, 12s timeout) → excerpts + model commentary → quote verification (each AI "quote" must verbatim-match a sentence in a retrieved excerpt) → `PROPOSED` report. `POST .../market/{id}/actions` converts a saved report's experiment/next step into a task or goal proposal that re-enters the normal approval lifecycle.
+6. **Telegram:** webhook verifies `X-Telegram-Bot-Api-Secret-Token`, private-chat + sender checks, update-ID dedup; `/start CODE` links a chat to a founder via a 5-minute single-use hashed code. An external scheduler POSTs `/api/telegram/schedule` with a Bearer secret for daily notifications.
+7. **Optional n8n:** only `workflow_key='external_webhook_action'` executions that are `APPROVED` with `approved_version == proposal_version` are dispatched to `N8N_WEBHOOK_URL`.
 
-## Three Focused Assistants (Shared AI Service)
+## Assistants (Shared AI Service)
 
-All three assistants share `SharedAIService` (`backend/app/ai/service.py`) and the `AIPlannerProvider` abstraction (`backend/app/ai/provider.py`):
+All assistants share `SharedAIService` (`backend/app/ai/service.py`) and the `AIPlannerProvider` abstraction (`backend/app/ai/provider.py`):
 
-1. **Planning Assistant** (`backend/app/ai/planner.py` + `prompt.py`): Organizes tasks by dependencies, deadlines, importance, urgency, and available minutes. Extra semantic validation rejects unknown, duplicate, or completed task IDs.
-2. **Research Assistant** (`backend/app/ai/research_assistant.py`): Synthesizes founder-supplied notes and referenced knowledge documents, separating founder-provided facts, external source facts (with `source_url`/`retrieved_at`), AI interpretations, and unverified assumptions. Performs no web browsing.
-3. **Writing Assistant** (`backend/app/ai/writing_assistant.py`): Drafts launch checklists, outreach emails, social content plans, business briefs, and interview scripts with explicit assumptions and review notes.
+1. **Planning Assistant** (`backend/app/ai/planner.py` + `prompt.py`): organizes tasks by dependencies, deadlines, importance, urgency, and available minutes; rejects unknown/duplicate/completed task IDs. Adaptive revisions add deterministic progress constraints (`constrain_adaptive_plan`).
+2. **Research Assistant** (`backend/app/ai/research_assistant.py`): synthesizes founder-supplied notes and referenced KB docs into facts / interpretations / assumptions / next steps. No web browsing.
+3. **Writing Assistant** (`backend/app/ai/writing_assistant.py`): drafts launch checklists, outreach emails, social plans, briefs, interview scripts.
+4. **Market Research** (`backend/app/ai/market.py`): the only assistant that retrieves external data — via Tavily, server-side key, with citation verification as described above.
 
-## Plan Approval Lifecycle
+## Approval Lifecycles
 
-`proposed → approved | rejected`, with `approved → superseded` when a newer plan is approved.
+**Plans:** `proposed → approved | rejected`; `approved → superseded` when a newer plan (or approved revision) replaces it.
 
-- `POST .../plans/generate` always persists `status='proposed'`; there is no auto-approve path.
-- Only `proposed` plans accept item edits (`PUT /api/plans/{id}/items`) or approve/reject.
-- `approve_plan` supersedes any other `approved` plan for the same founder.
+- `generate`/`replan` always persist `status='proposed'`; approve/reject UPDATEs are conditional on `status` + `proposal_version` (optimistic concurrency).
+- Only `proposed` plans accept item edits; edits bump `proposal_version` and require re-approval.
+- Approving a plan supersedes other `proposed`/`approved` plans for that founder.
 
-## Workflow Approval Lifecycle (versioned)
-
-`PENDING → PROPOSED → APPROVED | REJECTED → EXECUTED | FAILED`
+**Workflows:** `PROPOSED → APPROVED | REJECTED → EXECUTED | FAILED`
 
 - Assistant invocations create executions with `proposal_version=1`, `status='PROPOSED'`.
-- `PATCH /api/workflows/executions/{id}` increments `proposal_version`, resets `status='PROPOSED'`, clears `approved_version` — edited proposals require re-approval.
-- `POST .../execute` runs `execute_approved_workflow`, which blocks unless `status='APPROVED'` and `approved_version == proposal_version`.
-- On provider failure the execution is marked `FAILED` in a committed transaction.
+- `PATCH` increments `proposal_version`, resets `status='PROPOSED'`, clears `approved_version`.
+- `execute` requires `status='APPROVED'` **and** `approved_version == proposal_version`; provider failures mark `FAILED` in a committed transaction.
 
-## External Integrations Evaluation
+## Authentication & Isolation
 
-- **n8n (Optional):** Evaluated `n8n-io/n8n`. Core code is under the **Sustainable Use License (SUL) v1.0** (free for internal self-hosted use; SaaS resale/white-labeling prohibited; `.ee.` files require an Enterprise license). Implemented as an optional `N8nWebhookProvider` behind `AutomationProvider` so NextStep works standalone without n8n.
-- **Flowise:** Excluded because its main GitHub repository is archived; AI workflows remain inside NextStep's own FastAPI backend.
-- **CRM (Future):** Full CRM excluded from MVP; `knowledge_documents` (`customer_discovery` type) prepares structured discovery storage for optional future integration (e.g., Twenty CRM).
-
-## AI Planning Workflow
-
-`Input → Analyze → Prioritize → Schedule → Explain → Validate → Human Review → Approval`
-
-1. **Input:** Founder profile, available minutes today, and non-completed tasks.
-2. **Analyze:** Prompt instructs the model to identify deadlines, dependencies, blockers, and missing information without inventing external facts.
-3. **Prioritize & Schedule:** Allocates minutes within `available_minutes_per_day` and marks overflow tasks `is_deferred: true`.
-4. **Explain:** Produces concise per-task explanations plus explicit `assumptions`, `clarifications`, and `blockers`.
-5. **Validate & Retry:** `AIPlanResponseSchema` (Pydantic) + task-ID semantics check. One corrective retry; then `502`/`503` — never persists or fakes a plan.
-6. **Human Review & Approval:** Plans stay `proposed` until an explicit approve/reject call.
+- Argon2id password hashing; session tokens are SHA-256-hashed at rest; `__Host-` prefix requires HTTPS + no Domain.
+- Login/register throttling: 40 attempts/IP + 8/email per 10 min; dummy-hash comparison equalizes timing.
+- CSRF: mutating requests require `X-CSRF-Token` matching the session; `sec-fetch-site` checked.
+- `ownership(founder_id, account_id)` links profiles to accounts; `protect_workspace` validates every resource ID in the path against ownership — `404` (not `403`) for unowned resources to avoid enumeration.
+- Legacy founders without ownership rows are invisible to all accounts (no auto-claim).
 
 ## Data Model (SQLite — `backend/app/database.py`)
 
-- **`founders`**: `id`, `business_name`, `business_description`, `business_stage`, `main_goal`, `available_minutes_per_day`, `created_at`
-- **`tasks`**: `id`, `founder_id`, `title`, `description`, `deadline`, `estimated_minutes`, `importance`, `urgency`, `dependencies`, `status`, `created_at`, `updated_at`
-- **`goals`**: founder goals with progress tracking
-- **`plans`**: `id`, `founder_id`, `created_at`, `reviewed_at`, `status` (`proposed | approved | rejected | superseded`), `total_estimated_minutes`, `available_minutes_snapshot`, `assumptions_json`, `clarifications_json`, `blockers_json`, `summary`, `rejection_reason`, `ai_provider`, `ai_model`, `generation_duration_ms`
-- **`plan_items`**: `id`, `plan_id`, `task_id`, `suggested_order`, `allocated_minutes`, `explanation`, `is_deferred`
-- **`planning_sessions`**: `id`, `founder_id`, `plan_id`, `mode` (`manual_baseline | nextstep_assisted`), `duration_seconds`, `is_measured`, `notes`, `created_at`
-- **`knowledge_documents`**: `id`, `founder_id`, `title`, `doc_type`, `content`, `source_url`, `retrieved_at`, `tags`, timestamps — types distinguish research, customer discovery, positioning, and general notes
-- **`workflow_definitions`**: catalog of available workflow templates
-- **`workflow_executions`**: `id`, `founder_id`, `workflow_id`, `assistant_role`, `status`, `proposal_version`, `approved_version`, `input_data`, `proposed_action`, `ai_output`, `assumptions`, `expected_consequences`, decision fields, `result_summary`, `external_execution_id`, timestamps
-- **`assistant_drafts`**: `id`, `founder_id`, `execution_id`, `assistant_role`, `title`, `content`, `metadata` (document_type, assumptions, review_notes), `status`, timestamps
+19 tables: `founders`, `accounts`, `ownership`, `auth_sessions`, `auth_attempts`, `market_requests`, `telegram_tokens`, `telegram_links`, `telegram_updates`, `telegram_deliveries`, `tasks`, `goals`, `plans`, `plan_items`, `planning_sessions`, `knowledge_documents`, `workflow_definitions`, `workflow_executions`, `assistant_drafts`.
+
+Schema init is additive and repeatable: `CREATE TABLE IF NOT EXISTS`, guarded `ALTER TABLE` for new columns (`is_delayed`, `revision_number`, `revision_of_plan_id`, `change_summary_json`, `progress_snapshot_json`), `INSERT OR IGNORE` seeds.
 
 ## Deployment
 
 - **Local:** Vite dev server (`:5173`) proxies `/api` to FastAPI (`:8000`); or FastAPI serves `frontend/dist` directly.
-- **Render:** `render.yaml` blueprint — one web service builds the frontend, installs backend deps, runs uvicorn. Uses `openai_compatible` provider (Ollama can't run on Render); `OPENAI_API_KEY` required for live AI. Free tier = ephemeral SQLite + cold starts.
+- **Render:** `render.yaml` — one web service builds frontend + backend, runs uvicorn with `--proxy-headers --forwarded-allow-ips "*"` (Render edge proxy; required for correct client IPs in throttling and secure-cookie scheme detection). Free tier = ephemeral SQLite + cold starts.
+- **Telegram scheduler:** no in-process worker; an external cron must POST `/api/telegram/schedule` every ~5 min with the Bearer secret (see TELEGRAM.md).
+
+## External Integrations Evaluation
+
+- **n8n (Optional):** SUL v1.0 license (free self-hosted; SaaS resale prohibited). Optional `N8nWebhookProvider` behind `AutomationProvider`; core works standalone.
+- **Tavily:** hosted search API; key server-side only; used solely by Market Research.
+- **Telegram Bot API:** official bot platform; webhook + scheduler pattern, no polling worker.
+- **Flowise:** excluded (archived repo). **CRM:** deferred; `knowledge_documents` (`customer_discovery`) prepares for a future integration.

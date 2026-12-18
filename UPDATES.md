@@ -185,3 +185,20 @@
 
 - **Backend tests:** 63 passed, coverage 91% (`pytest backend/tests --cov=backend/app`).
 - **Claims audit:** human checkpoint, provider abstraction, assistant behavior, demo seed contents, and time-saved computation all verified against source; no fabricated metrics — token counts labeled estimates, seeded savings labeled demo.
+
+---
+
+## Final Integration Update (PR #2 → main)
+
+### 19. Integration cleanup & documentation refresh
+- Removed `.agents/` (172 files, ~90k lines of design-tooling skills) from version control — development-time resources not required by the app; resolves the open licensing question (ui-styling MIT vs Apache-2.0 LICENSE.txt conflict).
+- `render.yaml`: added `--proxy-headers --forwarded-allow-ips "*"` so uvicorn honors Render's edge proxy (correct client IPs for login throttling, correct scheme for `__Host-` secure cookies); added optional `TAVILY_API_KEY`, `TELEGRAM_*`, `SCHEDULER_SECRET` env vars as `sync:false` blueprint entries.
+- Removed `INTEGRATION.md` (internal handoff — its pre-deployment credential-retirement procedure was preserved in `SETUP.md` §7) and `SUBMISSION_AUDIT.md` (superseded).
+- Rewrote for the integrated app: `README.md`, `SETUP.md` (consolidated), `ARCHITECTURE.md` (auth/ownership/19 tables/Tavily/Telegram/replan diagram), `AI_DISCLOSURE.md` (4 assistants, Tavily, Telegram, updated call/token estimates), `RESPONSIBLE_AI.md` (accounts, market verification, adaptive safeguards), `JUDGE_SETUP_GUIDE.md` (register-first flow, new integrations, updated test counts), `DEVPOST_PROJECT_DESCRIPTION.md` (auth, adaptive replanning, market research, Telegram), `DEMO_VIDEO_SCRIPT.md` (auth gate + optional replan beat), `TESTING.md`, `AUTOMATED_TEST_REPORT.md` (121/16/6 verified), `DEMO_DATA.md`, `TIME_SAVED_REPORT.md`.
+
+### Verification (final tree)
+- Backend: **121 passed**, coverage **92%**.
+- Frontend: **16 Vitest passed**; production build clean (0 TS errors).
+- Playwright: **6/6 passed**.
+- Migration: `init_db` ×2 on a real pre-PR#2 DB — additive, repeatable, data preserved.
+- Secret scan of the diff: clean.

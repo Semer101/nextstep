@@ -21,7 +21,7 @@ NextStep records two kinds of planning sessions in `planning_sessions`:
 | Mode | What it measures |
 | --- | --- |
 | `manual_baseline` | Seconds the founder spent doing the manual process above **without** NextStep (self-timed, e.g. stopwatch or phone timer) |
-| `nextstep_assisted` | Seconds from clicking **Generate plan** through reviewing, editing, and approving the proposal |
+| `nextstep_assisted` | Seconds from clicking **Generate plan** (or **Replan from progress**) through reviewing, editing, and approving the proposal |
 
 The backend computes (`repository.get_time_saved_summary`):
 
