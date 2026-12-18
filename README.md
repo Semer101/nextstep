@@ -2,105 +2,86 @@
 
 *Know what matters. Decide what's next.*
 
-NextStep is a lightweight AI-powered planning assistant for early-stage founders, built for the **HETIC 2026 AI Agents for Founders Challenge**. It turns overwhelming business goals and task lists into realistic, prioritized daily action plans while keeping **human review and explicit approval** mandatory.
+NextStep is a lightweight AI-powered planning assistant for early-stage founders, built for the **HETIC 2026 AI Agents for Founders Challenge**. It turns overwhelming business goals and task lists into realistic, prioritized daily action plans — and keeps **human review and explicit approval** mandatory at every step.
 
 ## Core Principles
 
-- **The AI proposes. The founder decides.** Every generated plan is created in `proposed` status and cannot become `approved` without an explicit human checkpoint enforced server-side.
-- **Free, local runtime AI.** Uses **Ollama** with open-weight models (`qwen2.5:3b` by default, configurable via environment variables) — zero paid API credits or subscriptions required.
-- **Explainability without fabricated facts.** Separates user-provided facts from AI-generated assumptions, flags missing information, and never invents real-world supplier, competitor, or pricing data.
+- **The AI proposes. The founder decides.** Every generated plan or workflow starts as a proposal and cannot take effect without an explicit human checkpoint enforced server-side.
+- **Accounts with isolated workspaces.** Registration uses Argon2id password hashing and secure session cookies; each founder profile belongs to exactly one account.
+- **Free runtime AI by default.** Uses **Ollama** with open-weight models (`qwen2.5:3b` by default) — zero paid API credits required. Optional OpenAI-compatible, Tavily, and Telegram integrations degrade gracefully when unconfigured.
+- **Explainability without fabricated facts.** Separates user-provided facts from AI interpretations and assumptions, flags missing information, and never invents real-world supplier, competitor, pricing, or citation data.
+
+## Features
+
+- **Founder workspace** — profile, goals, tasks with deadlines/estimates/dependencies, knowledge base
+- **Planning Assistant** — prioritized daily plans with explanations, assumptions, clarifications, blockers; **adaptive replanning** that revises the approved plan when task progress changes
+- **Research Assistant** — synthesizes founder-supplied notes and KB docs; optional **live market research** via Tavily with verbatim-verified citations
+- **Writing Assistant** — launch checklists, outreach emails, social plans, briefs, interview scripts (always labeled drafts)
+- **Versioned approvals** — plans and workflows move `PROPOSED → APPROVED → EXECUTED`; edits force re-approval
+- **Telegram assistant** (optional) — `/today`, `/tasks`, `/plan`, `/done`, `/blocked`, scheduled notifications
+- **Time Saved** — honest measured-vs-estimated reporting from logged planning sessions
 
 ## Tech Stack
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS
-- **Backend:** Python 3.13, FastAPI, Pydantic v2
-- **Database:** SQLite (`nextstep.db`)
-- **Runtime AI:** Ollama (`http://localhost:11434`, default model `qwen2.5:3b`)
+- **Backend:** Python 3.13, FastAPI, Pydantic v2, Argon2id auth
+- **Database:** SQLite (`nextstep.db`, 19 tables)
+- **Runtime AI:** Ollama (`qwen2.5:3b`, open-weight) or any OpenAI-compatible API
+- **Optional:** Tavily (market research), Telegram Bot API, self-hosted n8n
 
-## Setup & Running Locally
+## Quick Start
 
-### 1. Install & Start Local AI (Ollama)
-
-1. Install [Ollama](https://ollama.com/) on your machine.
-2. Pull the default open-weight model (~2 GB, Apache 2.0 license):
-   ```bash
-   ollama pull qwen2.5:3b
-   ```
-3. Ensure Ollama is running:
-   ```bash
-   ollama serve
-   ```
-
-*(Optional)* Copy `backend/.env.example` to `backend/.env` to customize `OLLAMA_MODEL`, `OLLAMA_BASE_URL`, or `NEXTSTEP_DB_PATH`.
-
-### 2. Backend Setup
+See **[SETUP.md](SETUP.md)** for full instructions. Short version:
 
 ```powershell
+# 1. Backend
 cd backend
 python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
-```
+.\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --env-file backend/.env --port 8000
 
-API health check: `http://127.0.0.1:8000/api/health`
-
-### 3. Frontend Setup
-
-```powershell
+# 2. Frontend (second terminal)
 cd frontend
-npm install
-npm run dev
+npm ci
+npm run dev    # http://localhost:5173, or `npm run build` to serve via FastAPI on :8000
 ```
 
-Open `http://localhost:5173` in your browser.
+Then open the app, **register an account**, and either create a profile or click
+**Load Atelier Nord demo** in the sidebar.
 
-## Running Tests
-
-```powershell
-backend\.venv\Scripts\pytest.exe backend\tests -v
-```
-
-Frontend type-check and production build:
-
-```powershell
-cd frontend
-npm run build
-```
+For live AI generation locally, install [Ollama](https://ollama.com/) and run
+`ollama pull qwen2.5:3b` + `ollama serve` — no API key needed.
 
 ## Demo Workspace
 
-The app ships with a fully seeded fictional workspace — **Atelier Nord (Demo)** (founder persona: Alex Morgan) — covering goals, tasks, knowledge docs, plan history, assistant workflows, drafts, and measured planning sessions. See [DEMO_DATA.md](DEMO_DATA.md) for details.
+**Atelier Nord (Demo)** — a fictional pre-launch clothing brand (founder persona:
+Alex Morgan) with 5 goals, 12 interconnected tasks, 5 knowledge docs, plan
+history (superseded → approved → proposed), genuinely-executed research and
+writing workflows, and measured planning sessions. Each account gets its own
+private copy.
 
 ```powershell
-# Via API (idempotent — never duplicates)
-curl -X POST http://127.0.0.1:8000/api/demo/seed
-
-# Or in the UI: sidebar → "Load Atelier Nord demo"
-# Reset only the demo data: sidebar → demo chip → "Reset", or POST /api/demo/reset
+curl -X POST http://127.0.0.1:8000/api/demo/seed   # idempotent
+curl -X POST http://127.0.0.1:8000/api/demo/reset  # demo data only
 ```
 
-## Repeatable Demo Walkthrough
-
-1. Click **Load Atelier Nord demo** in the sidebar (idempotent — returns the existing demo workspace if already seeded).
-2. **Command Center** shows the business overview, today's priorities from the approved plan, goal progress, and pending AI recommendations.
-3. **Tasks & Goals** — 12 interconnected tasks with mixed statuses, dependencies, search and filters.
-4. **AI Assistants** — Planning, Research, and Writing assistants. Every output enters `PROPOSED` status (requires a configured AI provider: Ollama locally, or `OPENAI_*` env vars).
-5. **Workflows** — inspect proposals, edit (which re-versions and requires re-approval), approve, reject, and execute. The seeded workspace includes an executed research synthesis, an executed writing draft, and one pending proposal.
-6. **Plan Review** (inside Workflows) — reorder, adjust minutes, defer, save edits, then explicitly **Approve Plan** or **Reject**.
-7. **Progress & Time Saved** — complete tasks, log measured planning sessions, and view honest baseline-vs-assisted metrics.
+Details: [DEMO_DATA.md](DEMO_DATA.md) · Judge tour: [JUDGE_SETUP_GUIDE.md](JUDGE_SETUP_GUIDE.md)
 
 ## Documentation
 
-- [design.md](design.md) — Design tokens, typography, and component system
-- [DEMO_DATA.md](DEMO_DATA.md) — Fictional workspace contents and seed/reset procedure
-- [SETUP.md](SETUP.md) — Local AI, backend, frontend, and testing setup
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System design, 3 assistants, versioned approval, and n8n evaluation
-- [AI_DISCLOSURE.md](AI_DISCLOSURE.md) — Runtime AI vs. development assistant disclosure
-- [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) — Safeguards, explainability, and limitations
-- [TIME_SAVED_REPORT.md](TIME_SAVED_REPORT.md) — Baseline vs. NextStep-assisted measurement methodology
-- [UPDATES.md](UPDATES.md) — Complete log of project updates
-- [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) — Competition requirements audit
-- [DEVPOST_PROJECT_DESCRIPTION.md](DEVPOST_PROJECT_DESCRIPTION.md) — Paste-ready Devpost project page
-- [JUDGE_SETUP_GUIDE.md](JUDGE_SETUP_GUIDE.md) — Free judge setup (hosted + local paths)
-- [DEMO_VIDEO_SCRIPT.md](DEMO_VIDEO_SCRIPT.md) — 3-minute demo video script
-- [AUTOMATED_TEST_REPORT.md](AUTOMATED_TEST_REPORT.md) / [TESTING.md](TESTING.md) — Test results and how to run them
+| Doc | Contents |
+| --- | --- |
+| [SETUP.md](SETUP.md) | Install, run, configure integrations, deploy, tests |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System diagram, approval lifecycles, data model |
+| [ADAPTIVE_PLANNING.md](ADAPTIVE_PLANNING.md) | Progress-based replanning rules and API |
+| [TELEGRAM.md](TELEGRAM.md) | Bot setup, linking, commands, scheduler |
+| [AI_DISCLOSURE.md](AI_DISCLOSURE.md) | Runtime vs. development AI, models, token estimates |
+| [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) | Human-in-the-loop safeguards and limitations |
+| [TIME_SAVED_REPORT.md](TIME_SAVED_REPORT.md) | Measurement methodology |
+| [design.md](design.md) | Design tokens and component system |
+| [DEMO_DATA.md](DEMO_DATA.md) / [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md) | Demo workspace contents, rehearsal guide |
+| [DEVPOST_PROJECT_DESCRIPTION.md](DEVPOST_PROJECT_DESCRIPTION.md) | Paste-ready Devpost page |
+| [JUDGE_SETUP_GUIDE.md](JUDGE_SETUP_GUIDE.md) | Free judge setup (hosted + local) |
+| [DEMO_VIDEO_SCRIPT.md](DEMO_VIDEO_SCRIPT.md) | 3-minute demo video script |
+| [TESTING.md](TESTING.md) / [AUTOMATED_TEST_REPORT.md](AUTOMATED_TEST_REPORT.md) | How to run tests, latest results |
+| [UPDATES.md](UPDATES.md) | Project changelog |

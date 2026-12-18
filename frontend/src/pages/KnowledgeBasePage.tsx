@@ -31,6 +31,16 @@ const TYPE_LABEL: Record<KnowledgeDocType, string> = Object.fromEntries(
   DOC_TYPES.map((t) => [t.value, t.label])
 ) as Record<KnowledgeDocType, string>;
 
+function safeSourceHref(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function KnowledgeBasePage({
   founder,
   docs,
@@ -126,7 +136,6 @@ export function KnowledgeBasePage({
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Workspace"
         title="Knowledge Base"
         description="Business context, customer discovery notes, research, decisions, and assumptions — one searchable local workspace. Clearly separate what you know from what is assumed."
       />
@@ -195,7 +204,7 @@ export function KnowledgeBasePage({
             </Field>
           </div>
 
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" loading={saving}>
             <Plus className="h-4 w-4" /> {saving ? "Saving…" : "Save to knowledge base"}
           </Button>
         </form>
@@ -233,7 +242,9 @@ export function KnowledgeBasePage({
         <EmptyState title="No documents match" description="Adjust your search or add a record above." />
       ) : (
         <div className="space-y-3">
-          {filteredDocs.map((doc) => (
+          {filteredDocs.map((doc) => {
+            const sourceHref = safeSourceHref(doc.source_url);
+            return (
             <div key={doc.id} className="ns-card-flat p-5">
               {editingId === doc.id && editForm ? (
                 <form onSubmit={handleSaveEdit} className="space-y-3">
@@ -269,7 +280,7 @@ export function KnowledgeBasePage({
                     aria-label="Document content"
                   />
                   <div className="flex gap-2">
-                    <Button type="submit" disabled={saving} className="!px-3 !py-1.5 text-xs">
+                    <Button type="submit" loading={saving} className="!px-3 !py-1.5 text-xs">
                       Save changes
                     </Button>
                     <Button
@@ -325,16 +336,25 @@ export function KnowledgeBasePage({
                   </button>
                   {(doc.source_url || doc.tags) && (
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-stone/70 pt-3">
-                      {doc.source_url && (
-                        <Meta className="truncate">Source: {doc.source_url}</Meta>
+                      {sourceHref && (
+                        <a
+                          href={sourceHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="truncate text-xs text-graphite underline decoration-stone underline-offset-2 hover:text-ink"
+                        >
+                          Source: {doc.source_url}
+                        </a>
                       )}
+                      {doc.retrieved_at && <Meta>Retrieved: {doc.retrieved_at.slice(0, 10)}</Meta>}
                       {doc.tags && <Meta>Tags: {doc.tags}</Meta>}
                     </div>
                   )}
                 </>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

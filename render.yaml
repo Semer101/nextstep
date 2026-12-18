@@ -4,7 +4,11 @@ services:
     runtime: python
     plan: free
     buildCommand: cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt
-    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # --proxy-headers makes uvicorn honor X-Forwarded-Proto/For from Render's
+    # edge proxy so secure cookies and per-IP login throttling see real client
+    # values. forwarded-allow-ips='*' is required because Render does not publish
+    # stable proxy CIDRs; the per-email throttle and Argon2 hashing still apply.
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
@@ -20,3 +24,14 @@ services:
         sync: false
       - key: NEXTSTEP_DB_PATH
         value: nextstep.db
+      # Optional integrations — leave blank to disable (features return 503).
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: SCHEDULER_SECRET
+        sync: false

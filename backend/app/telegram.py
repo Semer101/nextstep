@@ -135,7 +135,7 @@ def summary(db, fid, command, page=1):
             heading = "Today's priorities"
             ordered = (ordered or pending)[:5]
     start = (page - 1) * 7
-    lines = [f"#{t.id} {t.title[:85]} ({t.status}, due {t.deadline or 'not set'})"
+    lines = [f"#{t.id} {t.title[:85]} ({t.status}{', delayed' if t.is_delayed else ''}, due {t.deadline or 'not set'})"
              for t in ordered[start:start + 7]]
     if len(ordered) > start + 7:
         lines.append(f"More: /tasks {page + 1}" if command == "/tasks" else "See remaining tasks in NextStep.")
@@ -178,8 +178,12 @@ def command_reply(db, chat, text):
         if not re.fullmatch(r"[1-9][0-9]{0,17}", arg):
             return f"Usage: {cmd} TASK_ID"
         state = "completed" if cmd == "/done" else "blocked"
-        changed = db.execute("UPDATE tasks SET status=?,updated_at=? WHERE id=? AND founder_id=?",
-                             (state, repo.utc_now_iso(), int(arg), fid)).rowcount
+        changed = db.execute(
+            """UPDATE tasks SET status=?, updated_at=?,
+               is_delayed=CASE WHEN ?='completed' THEN 0 ELSE is_delayed END
+               WHERE id=? AND founder_id=?""",
+            (state, repo.utc_now_iso(), state, int(arg), fid),
+        ).rowcount
         return f"Task #{arg} marked {state}." if changed else "Task not found."
     return HELP
 

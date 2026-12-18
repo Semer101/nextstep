@@ -14,8 +14,7 @@ export default {
         graphite: "#44403b",
         smoke: "#777169",
         ash: "#a59f97",
-        violet: "#0447ff",
-        ember: "#ff4704",
+        olive: { DEFAULT: "#5b7045", soft: "#e5ecd9", deep: "#35452a" },
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],

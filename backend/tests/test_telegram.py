@@ -198,3 +198,35 @@ def test_command_write_committed_once_despite_api_rejection(bot, client, sample_
     assert update(2, f"/blocked {tid}") == {"duplicate": True}
     tasks = client.get(path.replace("/telegram", "/tasks")).json()
     assert next(t for t in tasks if t["id"] == tid)["status"] == "completed"
+
+
+def test_telegram_progress_to_revision(client, bot, sample_tasks, sample_founder, mock_ai_provider_factory):
+    from test_adaptive_planning import _generate_initial, _plan_payload
+
+    _, sent, update, _ = bot
+    connect(client, bot)
+    fid = sample_founder["id"]
+    plan = _generate_initial(client, fid, sample_tasks, mock_ai_provider_factory)
+    assert client.post(f"/api/plans/{plan['id']}/approve").status_code == 200
+    tid = sample_tasks[0]["id"]
+    url = f"/api/tasks/{tid}"
+    before = client.patch(url, json={"is_delayed": True}).json()
+    update(2, "/tasks")
+    assert "delayed" in sent[-1]["text"]
+    update(3, f"/done {tid}")
+    tasks = client.get(f"/api/founders/{fid}/tasks").json()
+    done = next(t for t in tasks if t["id"] == tid)
+    assert done["status"] == "completed" and not done["is_delayed"]
+    stale = client.patch(url, json={"expected_updated_at": before["updated_at"], "status": "todo"})
+    assert stale.status_code == 409
+    assert not client.patch(url, json={"is_delayed": True}).json()["is_delayed"]
+    payload = _plan_payload([t["id"] for t in tasks if t["id"] != tid])
+    payload["summary"] = "Revised work after Telegram completion."
+    client.app.state.ai_provider_override = mock_ai_provider_factory(payload)
+    revision = client.post(f"/api/founders/{fid}/plans/replan", json={}).json()
+    assert next(i for i in revision["items"] if i["task_id"] == tid)["allocated_minutes"] == 0
+    update(4, "/plan")
+    assert plan["summary"] in sent[-1]["text"]
+    assert client.post(f"/api/plans/{revision['id']}/approve").status_code == 200
+    update(5, "/plan")
+    assert payload["summary"] in sent[-1]["text"]

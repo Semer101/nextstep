@@ -22,13 +22,14 @@ import type {
   PlanItem,
   Task,
   TaskCreate,
+  TaskUpdate,
   TaskStatus,
   TimeSavedSummary,
   WorkflowDefinition,
   WorkflowExecution,
 } from "./types";
 
-export function App() {
+export function App({ openDemo = false }: { openDemo?: boolean }) {
   const [founders, setFounders] = useState<Founder[]>([]);
   const [activeFounderId, setActiveFounderId] = useState<number | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -100,8 +101,14 @@ export function App() {
   );
 
   useEffect(() => {
-    void refreshFounders().catch(() => setSwitchError(true));
-  }, [refreshFounders]);
+    let active = true;
+    async function initialize() {
+      const preferred = openDemo ? (await api.seedDemo()).id : undefined;
+      if (active) await refreshFounders(preferred);
+    }
+    void initialize().catch(() => { if (active) setSwitchError(true); });
+    return () => { active = false; };
+  }, [refreshFounders, openDemo]);
 
   async function handleSelectFounder(id: number) {
     targetWorkspace.current = id;
@@ -170,7 +177,7 @@ export function App() {
     await loadFounderWorkspace(activeFounderId);
   }
 
-  async function handleUpdateTask(taskId: number, payload: Partial<TaskCreate>) {
+  async function handleUpdateTask(taskId: number, payload: TaskUpdate) {
     if (!activeFounderId) return;
     await api.updateTask(taskId, payload);
     await loadFounderWorkspace(activeFounderId);
@@ -189,6 +196,13 @@ export function App() {
     if (!activeFounderId) return;
     await api.generatePlan(activeFounderId, payload);
     await loadFounderWorkspace(activeFounderId);
+  }
+
+  async function handleReplanPlan(payload: { context_note?: string; available_minutes_override?: number }): Promise<Plan> {
+    if (!activeFounderId) throw new Error("No active founder");
+    const revision = await api.replanFromProgress(activeFounderId, payload);
+    await loadFounderWorkspace(activeFounderId);
+    return revision;
   }
 
   async function handleRunResearch(payload: {
@@ -356,7 +370,9 @@ export function App() {
           tasks={tasks}
           knowledgeDocs={knowledgeDocs}
           latestProposedPlan={proposedPlans[0] ?? null}
+          latestApprovedPlan={plans.find((plan) => plan.status === "approved") ?? null}
           onGeneratePlan={handleGeneratePlan}
+          onReplanPlan={handleReplanPlan}
           onRunResearch={handleRunResearch}
           onRunWriting={handleRunWriting}
           onNavigate={setActivePage}

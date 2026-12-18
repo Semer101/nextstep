@@ -23,6 +23,8 @@ export interface FounderCreate {
   available_minutes_per_day: number;
 }
 
+export type TaskUpdate = Partial<TaskCreate> & { expected_updated_at?: string };
+
 export interface Task {
   id: number;
   founder_id: number;
@@ -34,6 +36,7 @@ export interface Task {
   urgency: UrgencyLevel;
   dependencies: string;
   status: TaskStatus;
+  is_delayed: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -47,6 +50,7 @@ export interface TaskCreate {
   urgency: UrgencyLevel;
   dependencies: string;
   status: TaskStatus;
+  is_delayed: boolean;
 }
 
 export interface PlanItem {
@@ -55,6 +59,7 @@ export interface PlanItem {
   task_id: number;
   task_title: string;
   task_status: TaskStatus;
+  task_is_delayed: boolean;
   task_estimated_minutes: number;
   suggested_order: number;
   allocated_minutes: number;
@@ -78,7 +83,22 @@ export interface Plan {
   ai_provider: string;
   ai_model: string;
   generation_duration_ms: number | null;
+  revision_number: number;
+  revision_of_plan_id: number | null;
+  change_summary: string[];
+  progress_snapshot: TaskProgressSnapshot[];
   items: PlanItem[];
+}
+
+export interface TaskProgressSnapshot {
+  task_id: number;
+  title: string;
+  status: TaskStatus;
+  is_delayed: boolean;
+  deadline: string | null;
+  dependencies: string;
+  estimated_minutes: number;
+  updated_at: string;
 }
 
 export interface TimeSavedSummary {

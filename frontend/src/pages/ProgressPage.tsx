@@ -73,7 +73,6 @@ export function ProgressPage({
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Insights"
         title="Progress & Time Saved"
         description="Execute your approved plan, track completions, and measure planning time honestly — recorded sessions only, never fabricated."
         actions={
@@ -285,7 +284,7 @@ export function ProgressPage({
             aria-label="Session note"
             className="ns-input"
           />
-          <Button type="submit" variant="secondary" disabled={savingSession}>
+          <Button type="submit" variant="secondary" loading={savingSession}>
             {savingSession ? "Logging…" : "Log measured session"}
           </Button>
         </form>

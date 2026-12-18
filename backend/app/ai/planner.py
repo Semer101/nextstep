@@ -7,8 +7,8 @@ from typing import Optional
 
 from pydantic import ValidationError
 
-from ..models import AIPlanResponseSchema, FounderOut, TaskOut
-from .prompt import SYSTEM_PROMPT, build_planning_prompt
+from ..models import AIPlanResponseSchema, FounderOut, GoalOut, PlanOut, TaskOut
+from .prompt import SYSTEM_PROMPT, build_adaptive_planning_prompt, build_planning_prompt
 from .provider import AIPlannerProvider, AIResponseMalformedError
 
 
@@ -50,6 +50,8 @@ def generate_validated_plan(
     available_minutes: int,
     context_note: Optional[str] = None,
     max_retries: int = 1,
+    prior_plan: Optional[PlanOut] = None,
+    goals: Optional[list[GoalOut]] = None,
 ) -> tuple[AIPlanResponseSchema, int]:
     """
     Execute the structured AI planning workflow:
@@ -61,7 +63,17 @@ def generate_validated_plan(
         raise ValueError("Cannot generate a plan when there are no active (non-completed) tasks.")
 
     valid_task_ids = {t.id for t in active_tasks}
-    user_prompt = build_planning_prompt(founder, active_tasks, available_minutes, context_note)
+    if prior_plan:
+        user_prompt = build_adaptive_planning_prompt(
+            founder=founder,
+            tasks=tasks,
+            goals=goals or [],
+            approved_plan=prior_plan,
+            available_minutes=available_minutes,
+            context_note=context_note,
+        )
+    else:
+        user_prompt = build_planning_prompt(founder, active_tasks, available_minutes, context_note)
 
     started = time.perf_counter()
     last_error: Optional[str] = None

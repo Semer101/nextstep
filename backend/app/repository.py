@@ -5,6 +5,7 @@ import json
 import sqlite3
 from typing import Optional
 
+from .ai.adaptive import _explicit_dependency_ids
 from .models import (
     AIPlanResponseSchema,
     AssistantDraftOut,
@@ -103,8 +104,8 @@ def create_task(conn: sqlite3.Connection, founder_id: int, data: TaskCreate) -> 
         """
         INSERT INTO tasks (
             founder_id, title, description, deadline, estimated_minutes,
-            importance, urgency, dependencies, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            importance, urgency, dependencies, status, is_delayed, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             founder_id,
@@ -116,6 +117,7 @@ def create_task(conn: sqlite3.Connection, founder_id: int, data: TaskCreate) -> 
             data.urgency,
             data.dependencies.strip(),
             data.status,
+            int(data.is_delayed and data.status != "completed"),
             now,
             now,
         ),
@@ -136,13 +138,25 @@ def get_task(conn: sqlite3.Connection, task_id: int) -> Optional[TaskOut]:
     return _row_to_task(row) if row else None
 
 
+class TaskConflict(Exception):
+    """The task changed since the edit form was opened."""
+
+
 def update_task(conn: sqlite3.Connection, task_id: int, data: TaskUpdate) -> Optional[TaskOut]:
+    _lock_write(conn)
     existing = get_task(conn, task_id)
     if not existing:
         return None
     fields = data.model_dump(exclude_unset=True)
+    expected = fields.pop("expected_updated_at", None)
+    if expected is not None and expected != existing.updated_at:
+        raise TaskConflict
     if not fields:
         return existing
+    if fields.get("status", existing.status) == "completed":
+        fields["is_delayed"] = False
+    elif "is_delayed" in fields and fields["is_delayed"] is None:
+        fields["is_delayed"] = existing.is_delayed
     fields["updated_at"] = utc_now_iso()
     assignments = ", ".join(f"{k} = ?" for k in fields)
     values = [v.strip() if isinstance(v, str) else v for v in fields.values()]
@@ -165,6 +179,7 @@ def _load_plan_items(conn: sqlite3.Connection, plan_id: int) -> list[PlanItemOut
             pi.task_id,
             t.title AS task_title,
             t.status AS task_status,
+            t.is_delayed AS task_is_delayed,
             t.estimated_minutes AS task_estimated_minutes,
             pi.suggested_order,
             pi.allocated_minutes,
@@ -184,6 +199,7 @@ def _load_plan_items(conn: sqlite3.Connection, plan_id: int) -> list[PlanItemOut
             task_id=r["task_id"],
             task_title=r["task_title"],
             task_status=r["task_status"],
+            task_is_delayed=bool(r["task_is_delayed"]),
             task_estimated_minutes=r["task_estimated_minutes"],
             suggested_order=r["suggested_order"],
             allocated_minutes=r["allocated_minutes"],
@@ -211,8 +227,26 @@ def _row_to_plan(conn: sqlite3.Connection, row: sqlite3.Row) -> PlanOut:
         ai_provider=row["ai_provider"],
         ai_model=row["ai_model"],
         generation_duration_ms=row["generation_duration_ms"],
+        revision_number=row["revision_number"],
+        revision_of_plan_id=row["revision_of_plan_id"],
+        change_summary=json.loads(row["change_summary_json"] or "[]"),
+        progress_snapshot=json.loads(row["progress_snapshot_json"] or "[]"),
         items=_load_plan_items(conn, row["id"]),
     )
+
+
+def snapshot_task_progress(conn: sqlite3.Connection, founder_id: int) -> list[dict[str, object]]:
+    """Capture task state as factual input for a plan revision."""
+    rows = conn.execute(
+        """SELECT id AS task_id, title, status, is_delayed, deadline, dependencies,
+                  estimated_minutes, updated_at
+           FROM tasks WHERE founder_id = ? ORDER BY id""",
+        (founder_id,),
+    ).fetchall()
+    return [
+        {**dict(row), "is_delayed": bool(row["is_delayed"])}
+        for row in rows
+    ]
 
 
 def create_proposed_plan(
@@ -223,18 +257,24 @@ def create_proposed_plan(
     ai_provider: str,
     ai_model: str,
     generation_duration_ms: int,
+    revision_number: int = 1,
+    revision_of_plan_id: Optional[int] = None,
+    change_summary: Optional[list[str]] = None,
+    progress_snapshot: Optional[list[dict[str, object]]] = None,
 ) -> PlanOut:
     """Persist a newly generated plan strictly in 'proposed' status."""
     now = utc_now_iso()
     total_minutes = sum(item.allocated_minutes for item in ai_plan.items if not item.is_deferred)
 
+    snapshot = progress_snapshot if progress_snapshot is not None else snapshot_task_progress(conn, founder_id)
     cursor = conn.execute(
         """
         INSERT INTO plans (
             founder_id, created_at, status, total_estimated_minutes,
             available_minutes_snapshot, assumptions_json, clarifications_json,
-            blockers_json, summary, ai_provider, ai_model, generation_duration_ms
-        ) VALUES (?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            blockers_json, summary, ai_provider, ai_model, generation_duration_ms,
+            revision_number, revision_of_plan_id, change_summary_json, progress_snapshot_json
+        ) VALUES (?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             founder_id,
@@ -248,6 +288,10 @@ def create_proposed_plan(
             ai_provider,
             ai_model,
             generation_duration_ms,
+            revision_number,
+            revision_of_plan_id,
+            json.dumps(change_summary or []),
+            json.dumps(snapshot),
         ),
     )
     plan_id = cursor.lastrowid
@@ -292,10 +336,55 @@ def get_latest_plan_by_status(
     return _row_to_plan(conn, row) if row else None
 
 
+def _lock_write(conn: sqlite3.Connection) -> None:
+    # Acquire SQLite's writer lock before reading state used to authorize a transition.
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
+
+
+def _validate_revision(conn, plan, items):
+    base = get_latest_plan_by_status(conn, plan.founder_id, "approved")
+    if not base or base.id != plan.revision_of_plan_id:
+        raise ValueError("The approved plan changed. Request a fresh revision.")
+    if snapshot_task_progress(conn, plan.founder_id) != plan.progress_snapshot:
+        raise ValueError("Task progress changed after this revision was proposed. Replan before approval.")
+
+    tasks = {task.id: task for task in list_tasks(conn, plan.founder_id)}
+    completed = {key for key, task in tasks.items() if task.status == "completed"}
+    submitted = {item.task_id for item in items}
+    if completed - submitted:
+        raise ValueError("Completed tasks must remain in an adaptive revision.")
+    if len(submitted) != len(items) or not submitted.issubset(tasks):
+        raise ValueError("Duplicate or unknown task in revision.")
+
+    minutes = 0
+    scheduled = set()
+    for item in sorted(items, key=lambda x: x.suggested_order):
+        task = tasks[item.task_id]
+        if task.id in completed:
+            if item.allocated_minutes or item.is_deferred:
+                raise ValueError("Completed tasks must retain zero minutes and cannot be deferred.")
+            continue
+        if item.is_deferred:
+            if item.allocated_minutes:
+                raise ValueError("Deferred work must have zero minutes.")
+            continue
+        if task.status == "blocked" or item.allocated_minutes <= 0:
+            raise ValueError("Defer blocked work and assign positive minutes to scheduled tasks.")
+        required, unknown = _explicit_dependency_ids(task, tasks)
+        if unknown or required - completed - scheduled:
+            raise ValueError(f"Schedule prerequisites before task #{task.id} or defer it.")
+        scheduled.add(task.id)
+        minutes += item.allocated_minutes
+    if minutes > plan.available_minutes_snapshot:
+        raise ValueError("This revision exceeds its available work time.")
+
+
 def update_proposed_plan_items(
     conn: sqlite3.Connection, plan_id: int, items: list[PlanItemUpdate]
 ) -> PlanOut:
     """Allow founder to edit, reorder, remove, or adjust time on a PROPOSED plan only."""
+    _lock_write(conn)
     plan = get_plan(conn, plan_id)
     if not plan:
         raise LookupError("Plan not found.")
@@ -313,6 +402,9 @@ def update_proposed_plan_items(
     for item in items:
         if item.task_id not in valid_task_ids:
             raise ValueError(f"Task {item.task_id} does not belong to founder {plan.founder_id}.")
+
+    if plan.revision_of_plan_id is not None:
+        _validate_revision(conn, plan, items)
 
     conn.execute("DELETE FROM plan_items WHERE plan_id = ?", (plan_id,))
     sorted_items = sorted(items, key=lambda x: x.suggested_order)
@@ -343,6 +435,7 @@ def update_proposed_plan_items(
 
 def approve_plan(conn: sqlite3.Connection, plan_id: int) -> PlanOut:
     """Explicitly approve a proposed plan. Supersedes any previously approved plan."""
+    _lock_write(conn)
     plan = get_plan(conn, plan_id)
     if not plan:
         raise LookupError("Plan not found.")
@@ -352,13 +445,15 @@ def approve_plan(conn: sqlite3.Connection, plan_id: int) -> PlanOut:
         )
     if not plan.items:
         raise ValueError("Cannot approve an empty plan with no tasks.")
+    if plan.revision_of_plan_id is not None:
+        _validate_revision(conn, plan, plan.items)
 
     now = utc_now_iso()
     conn.execute(
         """
         UPDATE plans
         SET status = 'superseded'
-        WHERE founder_id = ? AND status = 'approved' AND id != ?
+        WHERE founder_id = ? AND status IN ('approved', 'proposed') AND id != ?
         """,
         (plan.founder_id, plan_id),
     )
@@ -377,6 +472,7 @@ def reject_plan(
     conn: sqlite3.Connection, plan_id: int, reason: Optional[str] = None
 ) -> PlanOut:
     """Explicitly reject a proposed plan."""
+    _lock_write(conn)
     plan = get_plan(conn, plan_id)
     if not plan:
         raise LookupError("Plan not found.")

@@ -29,7 +29,8 @@ export function PlanReviewPage({
   const proposedPlan = plans.find((p) => p.status === "proposed") ?? null;
   const [draftItems, setDraftItems] = useState<PlanItem[]>([]);
   const [rejectReason, setRejectReason] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"save" | "approve" | "reject" | null>(null);
+  const busy = busyAction !== null;
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,7 +77,7 @@ export function PlanReviewPage({
 
   async function handleSaveEdits() {
     if (!proposedPlan) return;
-    setBusy(true);
+    setBusyAction("save");
     setFeedback(null);
     setError(null);
     try {
@@ -85,13 +86,13 @@ export function PlanReviewPage({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save edits.");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function handleApprove() {
     if (!proposedPlan) return;
-    setBusy(true);
+    setBusyAction("approve");
     setFeedback(null);
     setError(null);
     try {
@@ -101,13 +102,13 @@ export function PlanReviewPage({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to approve plan.");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function handleReject() {
     if (!proposedPlan) return;
-    setBusy(true);
+    setBusyAction("reject");
     setFeedback(null);
     setError(null);
     try {
@@ -117,7 +118,7 @@ export function PlanReviewPage({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to reject plan.");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -168,6 +169,25 @@ export function PlanReviewPage({
             </div>
           </div>
 
+          {proposedPlan.revision_of_plan_id !== null && (
+            <div className="rounded-input border border-olive/25 bg-olive-soft/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-ink">
+                  Revision {proposedPlan.revision_number} · revises Plan #{proposedPlan.revision_of_plan_id}
+                </p>
+                <Tag>Plan #{proposedPlan.revision_of_plan_id} stays active until approval</Tag>
+              </div>
+              <p className="mt-1 text-xs text-smoke">Recorded changes since the previous plan</p>
+              {proposedPlan.change_summary.length > 0 ? (
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-graphite">
+                  {proposedPlan.change_summary.map((change, i) => <li key={i}>{change}</li>)}
+                </ul>
+              ) : (
+                <p className="mt-2 text-xs text-graphite">No founder-recorded progress changes were detected.</p>
+              )}
+            </div>
+          )}
+
           {proposedPlan.summary && (
             <p className="text-sm leading-relaxed text-graphite">{proposedPlan.summary}</p>
           )}
@@ -184,13 +204,15 @@ export function PlanReviewPage({
                       {idx + 1}
                     </span>
                     <span className="text-sm font-medium text-ink">{item.task_title}</span>
+                    {item.task_status === "completed" && <Tag>completed · preserved</Tag>}
+                    {item.task_is_delayed && <Tag>delayed</Tag>}
                     {item.is_deferred && <Tag>deferred</Tag>}
                   </div>
                   <div className="flex items-center gap-1">
                     <Button
                       variant="tertiary"
                       onClick={() => moveItem(idx, -1)}
-                      disabled={idx === 0}
+                      disabled={idx === 0 || (proposedPlan.revision_of_plan_id !== null && item.task_status === "completed")}
                       className="!h-8 !w-8 !rounded-full !p-0"
                       aria-label="Move up"
                     >
@@ -199,7 +221,7 @@ export function PlanReviewPage({
                     <Button
                       variant="tertiary"
                       onClick={() => moveItem(idx, 1)}
-                      disabled={idx === draftItems.length - 1}
+                      disabled={idx === draftItems.length - 1 || item.task_status === "completed" || draftItems[idx + 1]?.task_status === "completed"}
                       className="!h-8 !w-8 !rounded-full !p-0"
                       aria-label="Move down"
                     >
@@ -208,7 +230,7 @@ export function PlanReviewPage({
                     <Button
                       variant="tertiary"
                       onClick={() => removeItem(idx)}
-                      disabled={draftItems.length <= 1}
+                      disabled={draftItems.length <= 1 || (proposedPlan.revision_of_plan_id !== null && item.task_status === "completed")}
                       className="!h-8 !w-8 !rounded-full !p-0"
                       aria-label="Remove from plan"
                     >
@@ -228,6 +250,7 @@ export function PlanReviewPage({
                       min={0}
                       max={960}
                       value={item.allocated_minutes}
+                      disabled={proposedPlan.revision_of_plan_id !== null && item.task_status === "completed"}
                       onChange={(e) => {
                         const val = Number(e.target.value);
                         setDraftItems((prev) =>
@@ -246,6 +269,7 @@ export function PlanReviewPage({
                     <input
                       id={`exp-${item.task_id}`}
                       value={item.explanation}
+                      disabled={proposedPlan.revision_of_plan_id !== null && item.task_status === "completed"}
                       onChange={(e) => {
                         const val = e.target.value;
                         setDraftItems((prev) =>
@@ -259,6 +283,7 @@ export function PlanReviewPage({
                     <input
                       type="checkbox"
                       checked={item.is_deferred}
+                      disabled={proposedPlan.revision_of_plan_id !== null && item.task_status === "completed"}
                       onChange={(e) => {
                         const checked = e.target.checked;
                         setDraftItems((prev) =>
@@ -289,7 +314,7 @@ export function PlanReviewPage({
               {proposedPlan.assumptions.length > 0 && (
                 <div className="rounded-input border border-stone bg-taupe p-3">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-ash">
-                    Assumptions
+                    AI assumptions (not recorded progress)
                   </p>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-graphite">
                     {proposedPlan.assumptions.map((a, i) => (
@@ -327,10 +352,10 @@ export function PlanReviewPage({
 
           <div className="flex flex-col gap-4 border-t border-stone pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" onClick={handleSaveEdits} disabled={busy}>
+              <Button variant="secondary" onClick={handleSaveEdits} loading={busyAction === "save"} disabled={busy && busyAction !== "save"}>
                 <Save className="h-3.5 w-3.5" /> Save draft edits
               </Button>
-              <Button onClick={handleApprove} disabled={busy}>
+              <Button onClick={handleApprove} loading={busyAction === "approve"} disabled={busy && busyAction !== "approve"}>
                 <Check className="h-4 w-4" /> Approve Plan
               </Button>
             </div>
@@ -342,7 +367,7 @@ export function PlanReviewPage({
                 aria-label="Rejection reason"
                 className="ns-input !w-56"
               />
-              <Button variant="tertiary" onClick={handleReject} disabled={busy}>
+              <Button variant="tertiary" onClick={handleReject} loading={busyAction === "reject"} disabled={busy && busyAction !== "reject"}>
                 <X className="h-3.5 w-3.5" /> Reject
               </Button>
             </div>
@@ -364,6 +389,7 @@ export function PlanReviewPage({
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="text-sm font-medium text-ink">Plan #{p.id}</span>
+                  <Meta>Revision {p.revision_number}{p.revision_of_plan_id ? ` · from #${p.revision_of_plan_id}` : ""}</Meta>
                   <Meta>{p.total_estimated_minutes} min scheduled</Meta>
                   <Meta>{(p.reviewed_at ?? p.created_at).slice(0, 10)}</Meta>
                   {p.rejection_reason && <Meta>Reason: {p.rejection_reason}</Meta>}

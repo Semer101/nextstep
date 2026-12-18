@@ -33,6 +33,7 @@ const TASKS: Task[] = [
     urgency: "high",
     dependencies: "",
     status: "todo",
+    is_delayed: false,
     created_at: "2026-12-17T00:00:00Z",
     updated_at: "2026-12-17T00:00:00Z",
   },
@@ -47,6 +48,7 @@ const TASKS: Task[] = [
     urgency: "low",
     dependencies: "",
     status: "completed",
+    is_delayed: false,
     created_at: "2026-12-17T00:00:00Z",
     updated_at: "2026-12-17T00:00:00Z",
   },
@@ -97,6 +99,10 @@ const PROPOSED_PLAN: Plan = {
   ai_provider: "ollama",
   ai_model: "qwen2.5:3b",
   generation_duration_ms: 500,
+  revision_number: 1,
+  revision_of_plan_id: null,
+  change_summary: [],
+  progress_snapshot: [],
   items: [
     {
       id: 1,
@@ -104,6 +110,7 @@ const PROPOSED_PLAN: Plan = {
       task_id: 10,
       task_title: "Research potential suppliers",
       task_status: "todo",
+      task_is_delayed: false,
       task_estimated_minutes: 45,
       suggested_order: 1,
       allocated_minutes: 45,
@@ -205,7 +212,9 @@ describe("Founder OS Pages", () => {
         tasks={TASKS}
         knowledgeDocs={DOCS}
         latestProposedPlan={null}
+        latestApprovedPlan={null}
         onGeneratePlan={onGeneratePlan}
+        onReplanPlan={vi.fn().mockResolvedValue(PROPOSED_PLAN)}
         onRunResearch={onRunResearch}
         onRunWriting={vi.fn()}
         onNavigate={vi.fn()}

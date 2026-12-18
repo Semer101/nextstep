@@ -6,6 +6,6 @@ import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthGate><App /></AuthGate>
+    <AuthGate>{demo => <App openDemo={demo} />}</AuthGate>
   </StrictMode>
 );

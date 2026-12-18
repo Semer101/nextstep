@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     urgency TEXT NOT NULL CHECK (urgency IN ('low', 'medium', 'high', 'critical')),
     dependencies TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'completed', 'blocked')),
+    is_delayed INTEGER NOT NULL DEFAULT 0 CHECK (is_delayed IN (0,1)),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     FOREIGN KEY (founder_id) REFERENCES founders(id) ON DELETE CASCADE
@@ -103,6 +104,10 @@ CREATE TABLE IF NOT EXISTS plans (
     ai_provider TEXT NOT NULL DEFAULT '',
     ai_model TEXT NOT NULL DEFAULT '',
     generation_duration_ms INTEGER,
+    revision_number INTEGER NOT NULL DEFAULT 1,
+    revision_of_plan_id INTEGER,
+    change_summary_json TEXT NOT NULL DEFAULT '[]',
+    progress_snapshot_json TEXT NOT NULL DEFAULT '[]',
     FOREIGN KEY (founder_id) REFERENCES founders(id) ON DELETE CASCADE
 );
 
@@ -255,6 +260,21 @@ def init_db(db_path: str) -> None:
     conn = get_connection(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
+        task_columns = {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}
+        if "is_delayed" not in task_columns:
+            conn.execute("ALTER TABLE tasks ADD COLUMN is_delayed INTEGER NOT NULL DEFAULT 0 CHECK (is_delayed IN (0,1))")
+        conn.execute("UPDATE tasks SET is_delayed=0 WHERE status='completed' AND is_delayed=1")
+        plan_columns = {row["name"] for row in conn.execute("PRAGMA table_info(plans)")}
+        plan_migrations = {
+            "revision_number": "INTEGER NOT NULL DEFAULT 1",
+            "revision_of_plan_id": "INTEGER",
+            "change_summary_json": "TEXT NOT NULL DEFAULT '[]'",
+            "progress_snapshot_json": "TEXT NOT NULL DEFAULT '[]'",
+        }
+        for column, definition in plan_migrations.items():
+            if column not in plan_columns:
+                conn.execute(f"ALTER TABLE plans ADD COLUMN {column} {definition}")
+        conn.execute("CREATE INDEX IF NOT EXISTS plan_revision_lookup ON plans(revision_of_plan_id)")
         conn.executemany(
             """
             INSERT OR IGNORE INTO workflow_definitions (key, name, assistant_role, description, requires_approval)

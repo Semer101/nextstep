@@ -18,7 +18,7 @@ const TASK_STATUS_STYLES: Record<TaskStatus, string> = {
 const TASK_STATUS_DOT: Record<TaskStatus, string> = {
   todo: "bg-ash",
   in_progress: "bg-graphite",
-  completed: "bg-ink",
+  completed: "bg-olive",
   blocked: "bg-smoke",
 };
 
@@ -30,7 +30,7 @@ const LEVEL_STYLES: Record<ImportanceLevel | UrgencyLevel, string> = {
 };
 
 const PLAN_STATUS_STYLES: Record<PlanStatus, string> = {
-  proposed: "border-stone bg-taupe text-ink",
+  proposed: "border-[#ccd7bd] bg-olive-soft text-olive-deep",
   approved: "border-stone bg-eggshell text-graphite",
   rejected: "border-stone bg-eggshell text-smoke line-through decoration-ash",
   superseded: "border-stone bg-eggshell text-ash",
@@ -38,7 +38,7 @@ const PLAN_STATUS_STYLES: Record<PlanStatus, string> = {
 
 const WORKFLOW_STATUS_STYLES: Record<string, string> = {
   PENDING: "border-stone bg-eggshell text-smoke",
-  PROPOSED: "border-stone bg-taupe text-ink",
+  PROPOSED: "border-[#ccd7bd] bg-olive-soft text-olive-deep",
   APPROVED: "border-stone bg-eggshell text-graphite",
   REJECTED: "border-stone bg-eggshell text-smoke",
   EXECUTED: "border-stone bg-taupe text-graphite",

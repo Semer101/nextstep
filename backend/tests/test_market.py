@@ -183,3 +183,26 @@ def test_existing_approved_plan_unchanged(client, search):
                             json=dict(kind="task", section="next_steps", index=0)).json()
     approve_and_execute(client, follow_up)
     assert client.get(base + "/plans").json() == before
+
+
+def test_approved_research_task_enters_revision(client, search, path, sample_tasks, sample_founder, mock_ai_provider_factory):
+    from test_adaptive_planning import _generate_initial, _plan_payload
+
+    provider = client.app.state.ai_provider_override
+    fid = sample_founder["id"]
+    plan = _generate_initial(client, fid, sample_tasks, mock_ai_provider_factory)
+    assert client.post(f"/api/plans/{plan['id']}/approve").status_code == 200
+    client.app.state.ai_provider_override = provider
+    report = client.post(path, json=BRIEF).json()
+    approve_and_execute(client, report)
+    action = client.post(path + f"/{report['id']}/actions",
+                         json=dict(kind="task", section="next_steps", index=0)).json()
+    approve_and_execute(client, action)
+    base = f"/api/founders/{fid}"
+    ids = [t["id"] for t in client.get(base + "/tasks").json()]
+    new_ids = set(ids) - {t["id"] for t in sample_tasks}
+    assert len(new_ids) == 1
+    client.app.state.ai_provider_override = mock_ai_provider_factory(_plan_payload(ids))
+    revision = client.post(base + "/plans/replan", json={}).json()
+    assert revision["status"] == "proposed"
+    assert new_ids <= {i["task_id"] for i in revision["items"]}

@@ -12,10 +12,12 @@ interface AssistantsPageProps {
   tasks: Task[];
   knowledgeDocs: KnowledgeDoc[];
   latestProposedPlan: Plan | null;
+  latestApprovedPlan: Plan | null;
   onGeneratePlan: (payload: {
     context_note?: string;
     available_minutes_override?: number;
   }) => Promise<void>;
+  onReplanPlan: (payload: { context_note?: string; available_minutes_override?: number }) => Promise<Plan>;
   onRunResearch: (payload: {
     topic: string;
     supplied_material: string;
@@ -65,7 +67,9 @@ export function AssistantsPage({
   tasks,
   knowledgeDocs,
   latestProposedPlan,
+  latestApprovedPlan,
   onGeneratePlan,
+  onReplanPlan,
   executions = [],
   onRefresh,
   onRunResearch,
@@ -164,6 +168,24 @@ export function AssistantsPage({
     }
   }
 
+  async function handleReplan() {
+    setBusy(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const mins = Number(minutesOverride);
+      const revision = await onReplanPlan({
+        context_note: contextNote.trim() || undefined,
+        available_minutes_override: Number.isFinite(mins) && mins >= 15 ? mins : undefined,
+      });
+      setSuccessMsg(`Revision ${revision.revision_number} proposed. Review its recorded changes and approve it in Workflows.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Adaptive planning failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleWritingSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -189,7 +211,6 @@ export function AssistantsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Workspace"
         title="AI Assistants"
         description="Your configured AI provider processes requests. Review proposals before applying them. Live research also sends the five search fields to Tavily."
       />
@@ -212,7 +233,7 @@ export function AssistantsPage({
               onClick={() => switchTab(t.id)}
               className={`rounded-card border px-4 py-3 text-left transition-colors ${
                 active
-                  ? "border-ink bg-ink text-eggshell"
+                  ? "border-olive bg-olive text-eggshell"
                   : "border-stone bg-eggshell text-ink hover:border-ash"
               }`}
             >
@@ -284,11 +305,24 @@ export function AssistantsPage({
               ) : (
                 <span />
               )}
-              <Button type="submit" disabled={busy || activeTasks.length === 0}>
+              <Button type="submit" loading={busy} disabled={activeTasks.length === 0}>
                 {busy ? "Analyzing…" : "Generate Proposed Plan"}
               </Button>
             </div>
           </form>
+          {latestApprovedPlan && (
+            <div className="mt-5 flex flex-col gap-3 border-t border-stone pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-xl">
+                <p className="text-sm font-medium text-ink">Adapt the approved plan to current progress</p>
+                <p className="mt-1 text-xs leading-relaxed text-smoke">
+                  Uses founder-recorded task status, delay flags, deadlines, dependency notes, goals, and available time. It creates a reviewable revision and keeps the approved plan active until you approve it.
+                </p>
+              </div>
+              <Button variant="secondary" onClick={handleReplan} loading={busy} disabled={busy || !!latestProposedPlan}>
+                {latestProposedPlan ? "Review pending proposal first" : busy ? "Replanning…" : "Replan from progress"}
+              </Button>
+            </div>
+          )}
         </Card>
       )}
 
@@ -312,7 +346,9 @@ export function AssistantsPage({
               <h3 className="text-base font-medium text-ink">Research Assistant</h3>
               <p className="mt-1 text-xs leading-relaxed text-smoke">
                 Organizes founder-supplied notes and source links into facts, interpretations, and
-                unverified assumptions. Check citations yourself. This mode does not browse source links.
+                unverified assumptions. It does not open URLs or search the web: paste source
+                excerpts and add a URL/date so reviewers can verify the material. Check citations
+                yourself; this mode never fabricates them.
               </p>
             </div>
             <Field label="Research topic">
@@ -335,7 +371,7 @@ export function AssistantsPage({
               />
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Source URL (optional)">
+              <Field label="Source URL (reference only)">
                 <input
                   value={sourceUrl}
                   onChange={(e) => setSourceUrl(e.target.value)}
@@ -367,7 +403,7 @@ export function AssistantsPage({
                         aria-pressed={selected}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           selected
-                            ? "border-ink bg-ink text-eggshell"
+                            ? "border-olive bg-olive text-eggshell"
                             : "border-stone bg-eggshell text-graphite hover:border-ash"
                         }`}
                       >
@@ -379,7 +415,7 @@ export function AssistantsPage({
               </div>
             )}
 
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" loading={busy}>
               {busy ? "Synthesizing…" : "Propose Research Synthesis"}
             </Button>
           </form>
@@ -430,7 +466,7 @@ export function AssistantsPage({
                 className="ns-input"
               />
             </Field>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" loading={busy}>
               {busy ? "Drafting…" : "Propose First Draft"}
             </Button>
           </form>

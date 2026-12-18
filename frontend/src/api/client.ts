@@ -10,6 +10,7 @@ import type {
   PlanItem,
   Task,
   TaskCreate,
+  TaskUpdate,
   TimeSavedSummary,
   WorkflowDefinition,
   WorkflowExecution,
@@ -98,7 +99,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateTask: (taskId: number, payload: Partial<TaskCreate>) =>
+  updateTask: (taskId: number, payload: TaskUpdate) =>
     request<Task>(`/api/tasks/${taskId}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
@@ -112,6 +113,14 @@ export const api = {
     payload: { context_note?: string; available_minutes_override?: number }
   ) =>
     request<Plan>(`/api/founders/${founderId}/plans/generate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  replanFromProgress: (
+    founderId: number,
+    payload: { context_note?: string; available_minutes_override?: number }
+  ) =>
+    request<Plan>(`/api/founders/${founderId}/plans/replan`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),

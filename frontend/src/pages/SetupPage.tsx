@@ -74,7 +74,6 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
   return (
     <div className="max-w-2xl space-y-8">
       <PageHeader
-        eyebrow="Workspace"
         title="Founder Setup"
         description="Keep it concise: just enough context for realistic daily planning."
         actions={
@@ -83,8 +82,8 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
               <button
                 type="button"
                 onClick={() => setMode("edit")}
-                className={`rounded-full px-3 py-1.5 transition-colors ${
-                  mode === "edit" ? "bg-ink text-eggshell" : "text-graphite hover:text-ink"
+                className={`min-h-11 rounded-full px-3 py-1.5 transition-colors ${
+                  mode === "edit" ? "bg-olive text-eggshell" : "text-graphite hover:bg-olive-soft hover:text-olive-deep"
                 }`}
               >
                 Edit current
@@ -92,8 +91,8 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
               <button
                 type="button"
                 onClick={() => setMode("new")}
-                className={`rounded-full px-3 py-1.5 transition-colors ${
-                  mode === "new" ? "bg-ink text-eggshell" : "text-graphite hover:text-ink"
+                className={`min-h-11 rounded-full px-3 py-1.5 transition-colors ${
+                  mode === "new" ? "bg-olive text-eggshell" : "text-graphite hover:bg-olive-soft hover:text-olive-deep"
                 }`}
               >
                 New profile
@@ -165,7 +164,7 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
           </Field>
 
           {message && (
-            <p className="rounded-input border border-stone bg-taupe px-3 py-2 text-xs text-graphite">
+            <p role="status" className="rounded-input border border-[#ccd7bd] bg-olive-soft px-3 py-2 text-sm text-olive-deep">
               {message}
             </p>
           )}
@@ -175,7 +174,7 @@ export function SetupPage({ activeFounder, onCreate, onUpdate }: SetupPageProps)
             </p>
           )}
 
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" loading={saving}>
             {saving
               ? "Saving…"
               : mode === "edit" && activeFounder
