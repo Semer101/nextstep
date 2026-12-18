@@ -202,3 +202,11 @@
 - Playwright: **6/6 passed**.
 - Migration: `init_db` ×2 on a real pre-PR#2 DB — additive, repeatable, data preserved.
 - Secret scan of the diff: clean.
+
+---
+
+## Hosted AI Provider Update
+
+- `render.yaml` now defaults the hosted AI provider to **Groq's free tier**: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, `OPENAI_MODEL=openai/gpt-oss-120b` (OpenAI-compatible, open-weight, ~30 req/min & 1,000 req/day per model, no credit card). Applies to every AI feature — planning, adaptive replanning, research, writing, and market research analysis — since they all share the same provider factory.
+- `OPENAI_API_KEY` on Render must now be a **Groq API key** (console.groq.com). To use a different OpenAI-compatible provider, override `OPENAI_BASE_URL`/`OPENAI_MODEL` in the Render dashboard.
+- Updated `backend/.env.example`, `SETUP.md`, `JUDGE_SETUP_GUIDE.md`, `AI_DISCLOSURE.md`, `ARCHITECTURE.md`, `DEVPOST_PROJECT_DESCRIPTION.md`, `README.md` accordingly.

@@ -64,7 +64,7 @@ All optional — each degrades to a clear "not configured" state when unset.
 
 | Integration | Env vars (`backend/.env`) | Notes |
 | --- | --- | --- |
-| Hosted AI | `NEXTSTEP_AI_PROVIDER=openai_compatible`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Any OpenAI-compatible chat endpoint |
+| Hosted AI | `NEXTSTEP_AI_PROVIDER=openai_compatible`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Any OpenAI-compatible chat endpoint — **Groq free tier recommended**: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, `OPENAI_MODEL=openai/gpt-oss-120b`, key from console.groq.com (no credit card) |
 | Live market research | `TAVILY_API_KEY` | See "Live market research" below |
 | Telegram assistant | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `SCHEDULER_SECRET` | See [TELEGRAM.md](TELEGRAM.md) |
 | n8n automation | `N8N_WEBHOOK_URL` | Only approved `external_webhook_action` executions are dispatched |
@@ -104,8 +104,7 @@ proxy).
 
 Required env vars on Render:
 
-- `OPENAI_API_KEY` — for live AI (provider is `openai_compatible`; set
-  `OPENAI_BASE_URL`/`OPENAI_MODEL` if using a non-OpenAI endpoint).
+- `OPENAI_API_KEY` — must be a **Groq API key** (the blueprint points `OPENAI_BASE_URL` at `https://api.groq.com/openai/v1` and `OPENAI_MODEL` at `openai/gpt-oss-120b`). Create a free key at [console.groq.com](https://console.groq.com) — email signup, no credit card, ~30 req/min and 1,000 req/day per model. To use a different OpenAI-compatible provider instead, override `OPENAI_BASE_URL`/`OPENAI_MODEL` in the Render dashboard.
 
 Optional (leave blank to disable): `TAVILY_API_KEY`, `TELEGRAM_BOT_TOKEN`,
 `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `SCHEDULER_SECRET`.

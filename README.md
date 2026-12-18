@@ -26,7 +26,7 @@ NextStep is a lightweight AI-powered planning assistant for early-stage founders
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS
 - **Backend:** Python 3.13, FastAPI, Pydantic v2, Argon2id auth
 - **Database:** SQLite (`nextstep.db`, 19 tables)
-- **Runtime AI:** Ollama (`qwen2.5:3b`, open-weight) or any OpenAI-compatible API
+- **Runtime AI:** Ollama (`qwen2.5:3b`, open-weight) or any OpenAI-compatible API — the Render deployment defaults to Groq's free tier (`openai/gpt-oss-120b`)
 - **Optional:** Tavily (market research), Telegram Bot API, self-hosted n8n
 
 ## Quick Start

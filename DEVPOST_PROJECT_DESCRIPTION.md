@@ -53,7 +53,7 @@ NextStep isn't a single prompt box. It's a pipeline: structured prompts → sche
 - **Backend:** Python 3.13, FastAPI, Pydantic v2
 - **Database:** SQLite (19 tables)
 - **Auth:** Argon2id passwords, hashed session tokens, `__Host-` cookies, CSRF, login throttling, per-account data isolation
-- **Runtime AI:** pluggable provider — local **Ollama** with open-weight `qwen2.5:3b` (free, private) by default, or any OpenAI-compatible API
+- **Runtime AI:** pluggable provider — local **Ollama** with open-weight `qwen2.5:3b` (free, private) by default, or any OpenAI-compatible API. The hosted demo runs on **Groq's free tier** (`openai/gpt-oss-120b`, open-weight, ~30 req/min)
 - **Optional services:** Tavily (live market search), Telegram Bot API (mobile commands + scheduled nudges), self-hosted n8n (approved external actions)
 
 ### Responsible AI

@@ -30,7 +30,7 @@ flowchart TB
 
     subgraph AI["Runtime AI Provider (env-configured)"]
         Ollama["OllamaProvider (default)<br/>qwen2.5:3b · open-weight Apache 2.0<br/>http://localhost:11434 — free, local"]
-        Cloud["OpenAICompatibleProvider (optional)<br/>OPENAI_BASE_URL / KEY / MODEL<br/>e.g. gpt-4o-mini on Render"]
+        Cloud["OpenAICompatibleProvider (optional)<br/>OPENAI_BASE_URL / KEY / MODEL<br/>Render default: Groq free tier<br/>openai/gpt-oss-120b"]
     end
 
     subgraph External["External services (all optional)"]
@@ -106,7 +106,7 @@ Schema init is additive and repeatable: `CREATE TABLE IF NOT EXISTS`, guarded `A
 ## Deployment
 
 - **Local:** Vite dev server (`:5173`) proxies `/api` to FastAPI (`:8000`); or FastAPI serves `frontend/dist` directly.
-- **Render:** `render.yaml` — one web service builds frontend + backend, runs uvicorn with `--proxy-headers --forwarded-allow-ips "*"` (Render edge proxy; required for correct client IPs in throttling and secure-cookie scheme detection). Free tier = ephemeral SQLite + cold starts.
+- **Render:** `render.yaml` — one web service builds frontend + backend, runs uvicorn with `--proxy-headers --forwarded-allow-ips "*"` (Render edge proxy; required for correct client IPs in throttling and secure-cookie scheme detection). AI provider is `openai_compatible` pointed at **Groq's free tier** (`api.groq.com/openai/v1`, `openai/gpt-oss-120b`); `OPENAI_API_KEY` must be a Groq key (Ollama can't run on Render). Free tier = ephemeral SQLite + cold starts.
 - **Telegram scheduler:** no in-process worker; an external cron must POST `/api/telegram/schedule` every ~5 min with the Bearer secret (see TELEGRAM.md).
 
 ## External Integrations Evaluation

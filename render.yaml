@@ -17,9 +17,9 @@ services:
       - key: NEXTSTEP_AI_PROVIDER
         value: openai_compatible
       - key: OPENAI_BASE_URL
-        value: https://api.openai.com/v1
+        value: https://api.groq.com/openai/v1
       - key: OPENAI_MODEL
-        value: gpt-4o-mini
+        value: openai/gpt-oss-120b
       - key: OPENAI_API_KEY
         sync: false
       - key: NEXTSTEP_DB_PATH

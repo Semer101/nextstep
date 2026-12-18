@@ -14,7 +14,7 @@ If the Render deployment is live (check the repo README / Devpost for the `*.onr
 3. Click **Load Atelier Nord demo** in the left sidebar — a private fictional workspace appears for your account (idempotent; safe to click again).
 4. Explore: **Command Center → Tasks & Goals → AI Assistants → Workflows → Knowledge Base → Progress → Founder Setup**.
 
-**AI features on the hosted URL** require the deployer to have set `OPENAI_API_KEY` (and `TAVILY_API_KEY` for live market search). If generation returns an error, everything else still works — you can review the seeded proposed plan and proposals in **Workflows** and approve/reject/execute them without any AI call.
+**AI features on the hosted URL** use Groq's free tier — the deployer sets `OPENAI_API_KEY` to a free Groq key (console.groq.com, no credit card). If generation returns an error, everything else still works — you can review the seeded proposed plan and proposals in **Workflows** and approve/reject/execute them without any AI call.
 
 > Note: Render free tier sleeps when idle and resets its database on redeploy — if your account or demo workspace is gone, register again and click **Load Atelier Nord demo**.
 
@@ -102,7 +102,7 @@ cd frontend; npm run test:e2e                        # Playwright E2E (needs bac
 | Symptom | Fix |
 | --- | --- |
 | `503` on plan generation | Start `ollama serve` and confirm `ollama pull qwen2.5:3b` completed |
-| `503` on hosted URL | `OPENAI_API_KEY` not set on Render — use Path B or review seeded proposals |
+| `503` on hosted URL | `OPENAI_API_KEY` not set (or not a valid Groq key) on Render — use Path B or review seeded proposals |
 | `503` on live market research only | `TAVILY_API_KEY` unset — use supplied-material research instead |
 | `401` after some time | Session expired (12h) — sign in again |
 | `429` on login | Too many attempts — wait 10 minutes |
