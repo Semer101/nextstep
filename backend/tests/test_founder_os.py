@@ -56,9 +56,9 @@ def test_goals_and_knowledge_base_crud_and_search(client):
     founder = client.post("/api/demo/seed").json()
     fid = founder["id"]
 
-    # Demo seeded 5 goals and multiple knowledge docs
+    # Demo seeded 2 goals and knowledge docs
     goals = client.get(f"/api/founders/{fid}/goals").json()
-    assert len(goals) == 5
+    assert len(goals) == 2
 
     new_goal = client.post(
         f"/api/founders/{fid}/goals",

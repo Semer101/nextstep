@@ -55,9 +55,8 @@ For live AI generation locally, install [Ollama](https://ollama.com/) and run
 ## Demo Workspace
 
 **Atelier Nord (Demo)** — a fictional pre-launch clothing brand (founder persona:
-Alex Morgan) with 5 goals, 12 interconnected tasks, 5 knowledge docs, plan
-history (superseded → approved → proposed), genuinely-executed research and
-writing workflows, and measured planning sessions. Each account gets its own
+Alex Morgan) with 2 goals, 3 tasks, 2 knowledge docs, an approved plan, a pending
+workflow proposal, and measured planning sessions. Each account gets its own
 private copy.
 
 ```powershell

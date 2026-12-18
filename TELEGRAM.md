@@ -47,9 +47,12 @@ Telegram sends the configured secret in `X-Telegram-Bot-Api-Secret-Token`. Prese
 
 ## Link a profile
 
-Sign in, choose **Active workspace**, open **Founder Setup**, and choose **Connect Telegram**. Only send the generated `/start CODE` to your confirmed bot in a private chat. Treat the code as a credential. It expires after five minutes, is stored as a SHA-256 digest and is replaced by generating another. Select **Refresh status** to confirm. Each workspace has one private chat and each chat has one workspace. Changing the web selector does not move a chat. Disconnect before linking another workspace. Resetting a demo also removes its connection.
+Sign in, choose **Active workspace**, open **Founder Setup**, and choose **Connect Telegram**. Click **Open Telegram to connect** — the `t.me/<bot>?start=CODE` deep link opens your bot and sends the single-use code automatically (it expires after five minutes and is stored as a SHA-256 digest; generating another replaces it). You can also send `/start CODE` manually in a private chat with the bot. Treat the code as a credential. Select **Refresh status** to confirm. Each workspace has one private chat and each chat has one workspace. Changing the web selector does not move a chat. Disconnect before linking another workspace. Resetting a demo also removes its connection.
 
-- `/help` lists commands. `/today` prioritizes active items in an approved plan, falling back to pending tasks.
+The bot replies in formatted HTML with a short description of what each command does:
+
+- `/help` lists all commands with explanations.
+- `/today` prioritizes active items in an approved plan, falling back to pending tasks.
 - `/tasks` lists pending tasks with IDs and deadlines. Follow the page prompt for more.
 - `/plan` shows the latest approved plan. Approval and workflow execution remain in the web app.
 - `/done ID` and `/blocked ID` immediately change an owned task. Refresh the web app to see changes.

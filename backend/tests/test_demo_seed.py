@@ -21,14 +21,14 @@ def test_demo_seed_is_idempotent(client):
 def test_demo_seed_populates_full_workspace(client):
     founder = _seed(client)
     fid = founder["id"]
-    assert len(client.get(f"/api/founders/{fid}/goals").json()) == 5
-    assert len(client.get(f"/api/founders/{fid}/tasks").json()) == 12
-    assert len(client.get(f"/api/founders/{fid}/knowledge").json()) >= 5
-    assert len(client.get(f"/api/founders/{fid}/plans").json()) == 3
-    assert len(client.get(f"/api/founders/{fid}/drafts").json()) == 1
+    assert len(client.get(f"/api/founders/{fid}/goals").json()) == 2
+    assert len(client.get(f"/api/founders/{fid}/tasks").json()) == 3
+    assert len(client.get(f"/api/founders/{fid}/knowledge").json()) == 2
+    assert len(client.get(f"/api/founders/{fid}/plans").json()) == 1
+    assert client.get(f"/api/founders/{fid}/drafts").json() == []
 
     statuses = {p["status"] for p in client.get(f"/api/founders/{fid}/plans").json()}
-    assert {"proposed", "approved", "superseded"} <= statuses
+    assert statuses == {"approved"}
 
     execs = client.get(f"/api/founders/{fid}/workflows/executions").json()
     assert any(e["status"] == "PROPOSED" for e in execs)

@@ -64,4 +64,4 @@ See `RESPONSIBLE_AI.md` and `AI_DISCLOSURE.md`: server-side approval enforcement
 
 - **Repo & setup:** `[REPO URL]` — see `README.md` / `JUDGE_SETUP_GUIDE.md` (free: Python + Node + Ollama locally, or the hosted Render URL)
 - **Demo video:** `[VIDEO URL]` (under 3 minutes)
-- **Demo workspace:** register any account and one click seeds "Atelier Nord," a fictional pre-launch clothing brand with goals, 12 tasks, knowledge docs, plan history, market-research samples, and pending approvals
+- **Demo workspace:** register any account and one click seeds "Atelier Nord," a fictional pre-launch clothing brand with goals, tasks, knowledge docs, an approved plan, and a pending approval — no setup needed

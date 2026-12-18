@@ -15,7 +15,6 @@ from ..models import (
     TimeSavedSummaryOut,
 )
 from .. import repository
-from ..workflows.service import execute_approved_workflow
 
 router = APIRouter(tags=["demo-and-metrics"])
 
@@ -30,42 +29,22 @@ def _find_demo_founder(conn, account_id: int) -> FounderOut | None:
 
 
 def _seed_tasks(conn, founder_id: int) -> dict[str, int]:
-    """Create the interconnected demo task list; return title -> task id map."""
+    """Create the minimal demo task list; return title -> task id map."""
     specs = [
         TaskCreate(
-            title="Define target customer profile",
-            description="Write a 1-page ICP: age range, style preferences, price sensitivity, and discovery channels.",
-            deadline="2026-12-18",
-            estimated_minutes=30,
-            importance="high",
-            urgency="high",
-            dependencies="",
-            status="completed",
-        ),
-        TaskCreate(
-            title="Prepare customer interview questions",
-            description="Draft 8-10 open-ended questions covering fit, fabric expectations, and purchase triggers.",
-            deadline="2026-12-17",
-            estimated_minutes=25,
-            importance="medium",
-            urgency="medium",
-            dependencies="",
-            status="completed",
-        ),
-        TaskCreate(
-            title="Review customer discovery notes",
-            description="Synthesize the 5 early interviews into confirmed needs vs. open questions.",
-            deadline="2026-12-19",
+            title="Confirm launch date and sales channels",
+            description="Pick a realistic first-drop date and decide between the existing storefront and a marketplace test.",
+            deadline="2026-12-15",
             estimated_minutes=20,
             importance="high",
             urgency="medium",
             dependencies="",
-            status="in_progress",
+            status="completed",
         ),
         TaskCreate(
-            title="Research potential suppliers",
-            description="Shortlist 3-5 manufacturers for the capsule tees; request MOQ, unit pricing, and lead times.",
-            deadline="2026-12-21",
+            title="Collect quotes from three suppliers",
+            description="Request MOQ, unit pricing, and lead times from the three shortlisted manufacturers.",
+            deadline="2026-12-20",
             estimated_minutes=45,
             importance="critical",
             urgency="high",
@@ -73,84 +52,14 @@ def _seed_tasks(conn, founder_id: int) -> dict[str, int]:
             status="in_progress",
         ),
         TaskCreate(
-            title="Compare supplier pricing",
-            description="Normalize quotes to landed unit cost including shipping and duties estimates.",
-            deadline="2026-12-22",
-            estimated_minutes=40,
-            importance="high",
-            urgency="high",
-            dependencies="Requires supplier responses from research task.",
-            status="todo",
-        ),
-        TaskCreate(
-            title="Estimate initial inventory costs",
-            description="Build a batch budget: unit cost x first-run quantity plus packaging and photography.",
-            deadline="2026-12-23",
-            estimated_minutes=40,
-            importance="critical",
-            urgency="high",
-            dependencies="Depends on supplier pricing comparison.",
-            status="todo",
-        ),
-        TaskCreate(
-            title="Review competitor positioning",
-            description="Compare 3-4 brands on positioning, pricing bands, and return policies — notes only, no copied claims.",
-            deadline=None,
-            estimated_minutes=35,
-            importance="medium",
-            urgency="low",
-            dependencies="Clearer once the target customer profile is finalized.",
-            status="todo",
-        ),
-        TaskCreate(
-            title="Finalize initial product selection",
-            description="Lock the 3-SKU capsule (tee, crewneck, overshirt) based on cost and positioning.",
-            deadline="2026-12-24",
-            estimated_minutes=30,
-            importance="high",
-            urgency="medium",
-            dependencies="Needs inventory cost estimate and competitor review.",
-            status="todo",
-        ),
-        TaskCreate(
-            title="Prepare launch checklist",
-            description="Storefront, payments, shipping, sizing chart, and legal prerequisites for the first drop.",
-            deadline="2026-12-26",
-            estimated_minutes=30,
-            importance="high",
-            urgency="medium",
-            dependencies="Needs final product selection and budget approval.",
-            status="todo",
-        ),
-        TaskCreate(
             title="Draft launch announcement",
             description="First-draft announcement email and storefront banner copy for founder review.",
             deadline="2026-12-27",
             estimated_minutes=25,
             importance="medium",
-            urgency="low",
-            dependencies="Aligned with launch checklist scope.",
+            urgency="medium",
+            dependencies="Needs supplier quotes and confirmed launch date.",
             status="todo",
-        ),
-        TaskCreate(
-            title="Create social media content calendar",
-            description="Plan 10 pre-launch posts: behind-the-scenes, fabric education, and early-access signup.",
-            deadline=None,
-            estimated_minutes=30,
-            importance="low",
-            urgency="low",
-            dependencies="Best started after target customer profile is confirmed.",
-            status="todo",
-        ),
-        TaskCreate(
-            title="Review pre-launch readiness",
-            description="Final go/no-go pass across supplier, budget, storefront, and content readiness.",
-            deadline="2026-12-30",
-            estimated_minutes=35,
-            importance="critical",
-            urgency="high",
-            dependencies="Blocked until checklist, announcement, and calendar are drafted.",
-            status="blocked",
         ),
     ]
     id_map: dict[str, int] = {}
@@ -164,37 +73,16 @@ def _seed_goals(conn, founder_id: int) -> None:
     goals = [
         GoalCreate(
             title="Validate the target customer",
-            description="Confirm who buys the capsule and why through interviews and discovery notes.",
+            description="Confirm who buys the capsule and why through early interviews.",
             target_date="2026-12-20",
             progress_percent=60,
             status="active",
         ),
         GoalCreate(
-            title="Identify potential suppliers",
-            description="Shortlist manufacturers and collect comparable MOQ and unit-price quotes.",
+            title="Secure first supplier quotes",
+            description="Collect comparable MOQ and unit-price quotes from three manufacturers.",
             target_date="2026-12-22",
             progress_percent=30,
-            status="active",
-        ),
-        GoalCreate(
-            title="Estimate initial inventory costs",
-            description="Produce a first-batch budget the founder can approve before ordering.",
-            target_date="2026-12-24",
-            progress_percent=10,
-            status="active",
-        ),
-        GoalCreate(
-            title="Prepare the launch checklist",
-            description="Cover storefront, payments, shipping, and legal prerequisites.",
-            target_date="2026-12-27",
-            progress_percent=40,
-            status="active",
-        ),
-        GoalCreate(
-            title="Build an initial social media content plan",
-            description="Draft a 10-post pre-launch calendar with captions and formats.",
-            target_date=None,
-            progress_percent=0,
             status="active",
         ),
     ]
@@ -205,77 +93,27 @@ def _seed_goals(conn, founder_id: int) -> None:
 def _seed_knowledge(conn, founder_id: int) -> None:
     docs = [
         KnowledgeDocCreate(
-            title="Customer Discovery Notes — Early Interviews",
+            title="Customer Discovery Notes",
             doc_type="customer_discovery",
             content=(
-                "Founder-provided notes from 5 interviews (ages 24-34).\n\n"
+                "Founder-provided notes from 5 early interviews (ages 24-34).\n\n"
                 "Confirmed (founder-reported): buyers want heavyweight organic cotton that "
-                "holds shape after 20+ washes, transparent fabric origin, and simple "
-                "30-day exchanges.\n\n"
-                "Research observations: price sensitivity clustered around the mid-range "
-                "everyday-apparel band; fit expectations leaned toward relaxed cuts.\n\n"
-                "Unverified assumptions: willingness to pay a small premium for "
-                "traceable sourcing is assumed, not yet confirmed."
+                "holds shape after repeated washes, transparent fabric origin, and simple "
+                "returns.\n\n"
+                "Unverified assumption: willingness to pay a small premium for traceable "
+                "sourcing is assumed, not yet confirmed."
             ),
-            tags="discovery,icp,product",
+            tags="discovery,icp",
         ),
         KnowledgeDocCreate(
             title="Brand Positioning Decision",
             doc_type="decision",
             content=(
                 "Decision (founder): launch with a focused 3-SKU capsule — heavyweight tee, "
-                "crewneck, and overshirt — instead of a 12-SKU catalog, to keep initial "
-                "inventory risk manageable.\n\n"
-                "Rationale recorded by founder: easier to validate demand, simpler "
-                "photography and sizing QA for a solo operator."
+                "crewneck, and overshirt — instead of a large catalog, to keep initial "
+                "inventory risk manageable for a solo operator."
             ),
-            tags="strategy,inventory,positioning",
-        ),
-        KnowledgeDocCreate(
-            title="Initial Product Ideas",
-            doc_type="note",
-            content=(
-                "Founder notes (unverified ideas, not commitments):\n"
-                "- 240gsm organic cotton heavyweight tee in 3 colors\n"
-                "- Boxy-fit crewneck in undyed/ecru palette\n"
-                "- Utility overshirt with corozo buttons (alternative: recycled polyester "
-                "thread pending supplier capability)\n\n"
-                "Open questions: fabric hand-feel versus cost, and whether the overshirt "
-                "is realistic for a first run."
-            ),
-            tags="product,ideas",
-        ),
-        KnowledgeDocCreate(
-            title="Competitor Research Notes",
-            doc_type="research",
-            content=(
-                "Research observations (compiled from founder-supplied notes; no external "
-                "sources verified):\n"
-                "- Several direct-to-consumer basics brands compete on fabric weight and "
-                "transparent pricing.\n"
-                "- Common weaknesses noted by interviewees: confusing size charts and slow "
-                "support replies.\n\n"
-                "AI interpretation (unverified): a 'fewer, better' capsule with clear "
-                "sizing guidance could differentiate.\n\n"
-                "Assumption: competitors' fabric claims are taken at face value and were "
-                "not independently verified."
-            ),
-            tags="competitors,positioning",
-        ),
-        KnowledgeDocCreate(
-            title="Supplier Research Checklist",
-            doc_type="business_info",
-            content=(
-                "Checklist the founder is working through for each candidate supplier:\n"
-                "- MOQ and price breaks at 100 / 300 / 500 units\n"
-                "- Fabric composition and weight verification\n"
-                "- Lead time from PO to shipment\n"
-                "- Sampling policy and costs\n"
-                "- Payment terms (deposit vs. net)\n"
-                "- Communication responsiveness\n\n"
-                "Status: 3 candidates shortlisted; quotes pending for 2 of them."
-            ),
-            tags="suppliers,procurement",
+            tags="strategy,positioning",
         ),
     ]
     for doc in docs:
@@ -283,7 +121,7 @@ def _seed_knowledge(conn, founder_id: int) -> None:
 
 
 def _plan_items(task_ids: dict[str, int]) -> list[AIPlanItemSchema]:
-    """Build realistic plan items referencing seeded task ids."""
+    """Build plan items referencing seeded task ids."""
 
     def item(title: str, order: int, minutes: int, explanation: str, deferred: bool = False):
         return AIPlanItemSchema(
@@ -296,114 +134,42 @@ def _plan_items(task_ids: dict[str, int]) -> list[AIPlanItemSchema]:
 
     return [
         item(
-            "Research potential suppliers",
+            "Collect quotes from three suppliers",
             1,
             45,
-            "Supplier research is prioritized first because pricing may change the "
-            "inventory budget and product selection — this ordering is an assumption "
-            "pending founder confirmation.",
+            "Supplier quotes unblock the launch cost estimate, so they come first — "
+            "this ordering is an assumption pending founder confirmation.",
         ),
         item(
-            "Review customer discovery notes",
+            "Draft launch announcement",
             2,
-            20,
-            "Quick synthesis pass while supplier emails are pending; keeps discovery "
-            "momentum without blocking on external replies.",
-        ),
-        item(
-            "Compare supplier pricing",
-            3,
-            40,
-            "Only scheduled if supplier quotes arrive today; otherwise deferred to "
-            "tomorrow's plan.",
-            deferred=True,
-        ),
-        item(
-            "Estimate initial inventory costs",
-            4,
-            40,
-            "Depends on the pricing comparison above; kept in the plan as a stretch "
-            "item with reduced scope if quotes are incomplete.",
-            deferred=True,
-        ),
-        item(
-            "Create social media content calendar",
-            5,
-            30,
-            "Low-risk filler task that uses confirmed discovery notes and can be "
-            "revisited if the day runs long.",
+            25,
+            "Deferred: pricing and date placeholders cannot be finalized until supplier "
+            "quotes arrive.",
             deferred=True,
         ),
     ]
 
 
 def _seed_plans(conn, founder_id: int, task_ids: dict[str, int]) -> None:
-    """Create plan history: superseded -> approved -> proposed, all realistic."""
-    # Historical plan 1: generated, approved, then superseded by plan 2.
-    old_plan = repository.create_proposed_plan(
-        conn,
-        founder_id,
-        available_minutes=120,
-        ai_plan=AIPlanResponseSchema(
-            summary="Early draft focused on discovery synthesis before supplier quotes arrived.",
-            assumptions=["Supplier quotes would arrive within 48 hours."],
-            clarifications=[],
-            blockers=[],
-            items=_plan_items(task_ids)[:3],
-        ),
-        ai_provider="demo-seed",
-        ai_model="manual-curated",
-        generation_duration_ms=0,
-    )
-    repository.approve_plan(conn, old_plan.id)
-
-    # Historical plan 2: approved and still the active approved plan.
-    approved = repository.create_proposed_plan(
+    """Create one approved plan so priorities, /plan, and replan work immediately."""
+    plan = repository.create_proposed_plan(
         conn,
         founder_id,
         available_minutes=120,
         ai_plan=AIPlanResponseSchema(
             summary=(
-                "Balanced 120-minute day: push supplier research first, fold in "
-                "discovery synthesis, and defer cost modeling until quotes land."
+                "Proposed 120-minute day: prioritize supplier quotes so launch cost "
+                "estimates can start; the announcement draft is deferred until quotes land."
             ),
             assumptions=[
-                "Supplier pricing affects the initial budget, so research precedes cost estimation.",
-                "At least one supplier reply is expected today; if not, deferred items roll forward.",
-            ],
-            clarifications=["Confirm whether the overshirt is in scope for the first run."],
-            blockers=["Inventory cost estimate cannot be finalized without supplier quotes."],
-            items=_plan_items(task_ids),
-        ),
-        ai_provider="demo-seed",
-        ai_model="manual-curated",
-        generation_duration_ms=0,
-    )
-    repository.approve_plan(conn, approved.id)
-
-    # Current proposal awaiting human review.
-    repository.create_proposed_plan(
-        conn,
-        founder_id,
-        available_minutes=120,
-        ai_plan=AIPlanResponseSchema(
-            summary=(
-                "Proposed 120-minute day prioritizing supplier research and pricing "
-                "comparison, with discovery synthesis as a parallel low-cost task. "
-                "Cost estimation and downstream launch tasks are deferred until quotes "
-                "are confirmed."
-            ),
-            assumptions=[
-                "Supplier research is sequenced before cost estimation because pricing may change the budget — an assumption, not a confirmed fact.",
-                "Two supplier replies are expected within 24 hours based on the founder's outreach log.",
+                "At least one supplier reply is expected within 48 hours.",
             ],
             clarifications=[
-                "Should the overshirt remain in the first capsule, or be deferred to a second drop?",
-                "Is the 500-unit MOQ tier acceptable for the initial budget?",
+                "Confirm whether the overshirt stays in the first capsule or moves to a second drop.",
             ],
             blockers=[
-                "Inventory cost estimate is blocked on at least one concrete supplier quote.",
-                "Pre-launch readiness review cannot start until the launch checklist exists.",
+                "Launch announcement cannot finalize pricing or launch-date placeholders.",
             ],
             items=_plan_items(task_ids),
         ),
@@ -411,134 +177,49 @@ def _seed_plans(conn, founder_id: int, task_ids: dict[str, int]) -> None:
         ai_model="manual-curated",
         generation_duration_ms=0,
     )
+    repository.approve_plan(conn, plan.id)
 
 
-def _seed_workflows(conn, founder_id: int, settings) -> None:
-    """Seed assistant executions: two genuinely executed, one pending approval."""
-    # 1. Research assistant example — approved and executed through the real path.
-    research = repository.create_workflow_execution(
-        conn,
-        founder_id,
-        workflow_key="research_synthesis",
-        assistant_role="research",
-        input_data={
-            "topic": "Target customer knowledge and pre-launch validation gaps",
-            "supplied_material": (
-                "Help me organize what we know about our target customers and identify "
-                "the questions we still need to validate before launch."
-            ),
-            "knowledge_doc_ids": [],
-        },
-        proposed_action=(
-            "Save structured research synthesis on 'Target customer knowledge and "
-            "pre-launch validation gaps' to Knowledge Base"
-        ),
-        ai_output={
-            "summary": (
-                "Discovery notes confirm interest in heavyweight organic basics, but "
-                "pricing tolerance and fit preference still need validation before the "
-                "first drop."
-            ),
-            "founder_provided_facts": [
-                "5 interviews completed with buyers aged 24-34.",
-                "Buyers asked about fabric weight, wash durability, and return simplicity.",
-            ],
-            "external_source_facts": [],
-            "ai_interpretations": [
-                "A 3-SKU capsule reduces inventory risk while still feeling like a real collection.",
-            ],
-            "unverified_assumptions": [
-                "Interviewees' stated price tolerance may not match real checkout behavior.",
-            ],
-            "suggested_next_steps": [
-                "Validate price points with a small prepaid-interest test.",
-                "Confirm size-chart assumptions with 2-3 additional interviews.",
-            ],
-        },
-        assumptions=["No external web research was performed; based only on founder-supplied notes."],
-        expected_consequences=(
-            "Creates a new searchable 'research' document in your Knowledge Base once approved and executed."
-        ),
-        status="PROPOSED",
-    )
-    repository.approve_workflow_execution(conn, research.id, notes="Demo: reviewed synthesis.")
-    execute_approved_workflow(conn, settings, research.id)
-
-    # 2. Writing assistant example — approved and executed, producing a draft.
-    writing = repository.create_workflow_execution(
+def _seed_workflows(conn, founder_id: int) -> None:
+    """Seed one assistant proposal awaiting human approval."""
+    repository.create_workflow_execution(
         conn,
         founder_id,
         workflow_key="writing_draft",
         assistant_role="writing",
         input_data={
-            "document_type": "social_post_plan",
-            "topic": "First-week social media content plan for Atelier Nord",
-            "instructions": "Focus on behind-the-scenes fabric education and early-access signup.",
+            "document_type": "email",
+            "topic": "Launch announcement email for Atelier Nord",
+            "instructions": "Short, honest first-drop announcement for early subscribers.",
             "knowledge_doc_ids": [],
         },
         proposed_action=(
-            "Save first draft 'First-Week Social Content Plan — Atelier Nord' "
-            "(social_post_plan) to Drafts"
+            "Save first draft 'Launch Announcement — Atelier Nord' (email) to Drafts"
         ),
         ai_output={
-            "title": "First-Week Social Content Plan — Atelier Nord",
-            "document_type": "social_post_plan",
+            "title": "Launch Announcement — Atelier Nord",
+            "document_type": "email",
             "draft_content": (
                 "DRAFT — requires founder review before use.\n\n"
-                "Week 1 goal: introduce the capsule story and collect early-access signups.\n\n"
-                "Post 1 (Mon): Fabric education — why 240gsm organic cotton.\n"
-                "Format: single image + short caption. Audience: warm, values-driven buyers.\n\n"
-                "Post 2 (Wed): Behind-the-scenes — capsule selection process.\n"
-                "Format: carousel of 3-4 work-in-progress shots.\n\n"
-                "Post 3 (Fri): Early-access signup prompt with waitlist link placeholder.\n"
-                "Format: static graphic.\n\n"
-                "Captions use placeholders for pricing and launch date pending confirmation."
+                "Subject: The first drop is almost here\n\n"
+                "Hi — quick note from Atelier Nord. Our first capsule (three pieces, "
+                "heavyweight organic cotton) is in final preparation. You'll hear from "
+                "us on [LAUNCH DATE] with early access details.\n\n"
+                "[PLACEHOLDER] sections to fill before sending."
             ),
             "key_points": [
-                "Three posts across one week, escalating from education to conversion.",
-                "All claims limited to founder-confirmed product details.",
+                "Announces the first drop without revealing unconfirmed pricing or dates.",
             ],
             "assumptions": [
-                "Launch date and price points are not yet final; captions use placeholders.",
+                "Launch date and price points are not yet final; placeholders used.",
             ],
             "review_notes": [
-                "Replace all [PLACEHOLDER] fields before publishing.",
-                "Confirm fabric weight claim matches final supplier spec sheet.",
+                "Replace all [PLACEHOLDER] fields before sending.",
             ],
         },
         assumptions=["Launch date and pricing are unconfirmed placeholders."],
         expected_consequences=(
             "Saves the first draft to your Approved Drafts library after your review and approval."
-        ),
-        status="PROPOSED",
-    )
-    repository.approve_workflow_execution(conn, writing.id, notes="Demo: draft reviewed.")
-    execute_approved_workflow(conn, settings, writing.id)
-
-    # 3. Pending workflow awaiting human approval.
-    repository.create_workflow_execution(
-        conn,
-        founder_id,
-        workflow_key="planning_proposal",
-        assistant_role="planning",
-        input_data={
-            "event": "weekly_planning_summary",
-            "note": "Prepare a weekly founder planning summary for Atelier Nord.",
-        },
-        proposed_action=(
-            "Prepare a weekly founder planning summary covering completed tasks, "
-            "blocked items, and next-week priorities for review."
-        ),
-        ai_output={
-            "summary": (
-                "This week: 2 discovery tasks completed, supplier research in progress. "
-                "Blocked: inventory costing awaits quotes. Next week focus: pricing "
-                "comparison and launch checklist draft."
-            )
-        },
-        assumptions=["Summary reflects only data currently in NextStep."],
-        expected_consequences=(
-            "Records the summary in workflow history; no external action is taken."
         ),
         status="PROPOSED",
     )
@@ -568,15 +249,14 @@ def _seed_sessions(conn, founder_id: int) -> None:
     )
 
 
-def _seed_demo_workspace(conn, settings) -> FounderOut:
+def _seed_demo_workspace(conn) -> FounderOut:
     founder = repository.create_founder(
         conn,
         FounderCreate(
             business_name=DEMO_BUSINESS_NAME,
             business_description=(
                 "Fictional demo workspace — Alex Morgan's early-stage online clothing "
-                "brand focused on thoughtfully designed everyday clothing and a small "
-                "curated collection of essentials. All data is fictional demo data."
+                "brand preparing a small first product launch. All data is fictional demo data."
             ),
             business_stage="validation",
             main_goal="Prepare for a controlled first product launch.",
@@ -587,7 +267,7 @@ def _seed_demo_workspace(conn, settings) -> FounderOut:
     _seed_goals(conn, founder.id)
     _seed_knowledge(conn, founder.id)
     _seed_plans(conn, founder.id, task_ids)
-    _seed_workflows(conn, founder.id, settings)
+    _seed_workflows(conn, founder.id)
     _seed_sessions(conn, founder.id)
     return founder
 
@@ -602,7 +282,7 @@ def seed_demo_founder(request: Request) -> FounderOut:
         existing = _find_demo_founder(conn, request.state.account_id)
         if existing:
             return existing
-        founder = _seed_demo_workspace(conn, request.app.state.settings)
+        founder = _seed_demo_workspace(conn)
         conn.execute("INSERT INTO ownership(founder_id, account_id, is_demo) VALUES (?,?,1)",
                      (founder.id, request.state.account_id))
         return founder.model_copy(update={"is_demo": True})

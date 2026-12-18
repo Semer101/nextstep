@@ -140,11 +140,18 @@ def test_static_fallback_cannot_read_parent(tmp_path, test_settings):
         assert browser.get("/assets/%2e%2e/%2e%2e/private.txt").status_code == 404
 
 
-def test_plan_items_reject_foreign_tasks(client, other, sample_tasks):
+def test_plan_items_reject_foreign_tasks(client, other, sample_tasks, mock_ai_provider_factory):
     register(other)
     fid = other.post("/api/demo/seed").json()["id"]
-    plans = other.get(f"/api/founders/{fid}/plans").json()
-    plan = next(p for p in plans if p["status"] == "proposed")
+    tasks = other.get(f"/api/founders/{fid}/tasks").json()
+    ids = [t["id"] for t in tasks if t["status"] != "completed"]
+    payload = {"summary": "Test proposal.", "items": [
+        {"task_id": tid, "suggested_order": i + 1, "allocated_minutes": 30,
+         "explanation": "Test ordering.", "is_deferred": False}
+        for i, tid in enumerate(ids)]}
+    other.app.state.ai_provider_override = mock_ai_provider_factory(payload)
+    plan = other.post(f"/api/founders/{fid}/plans/generate", json={}).json()
+    assert plan["status"] == "proposed"
     path = f"/api/plans/{plan['id']}"
     item = plan["items"][0] | {"task_id": sample_tasks[0]["id"]}
     assert other.put(path + "/items", json={"items": [item]}).status_code == 400

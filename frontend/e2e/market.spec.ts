@@ -44,7 +44,7 @@ test("switching workspaces clears unfinished tasks and waits for the selected da
   await selector.selectOption(String(id));
   await expect(selector).toHaveValue(String(id));
   await expect(draft).toHaveValue("");
-  await expect(page.getByText("Research potential suppliers", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Collect quotes from three suppliers", { exact: true })).toHaveCount(0);
 });
 
 test("Try the demo requires authentication and isolates two visitors", async ({ browser, page, baseURL }) => {

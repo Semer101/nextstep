@@ -81,7 +81,7 @@ test.describe("NextStep Critical Founder Journeys", () => {
               id: 1,
               plan_id: 999,
               task_id: 1,
-              task_title: "Research potential suppliers",
+              task_title: "Collect quotes from three suppliers",
               task_status: "todo",
               task_estimated_minutes: 45,
               suggested_order: 1,

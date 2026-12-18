@@ -12,7 +12,7 @@
 
 ### 0:00 – 0:15 · The problem
 
-**On screen:** Title card or the NextStep sign-in screen. Optionally a quick flash of the Tasks page (12 tasks visible).
+**On screen:** Title card or the NextStep sign-in screen. Optionally a quick flash of the Tasks page (3 tasks visible).
 
 **Narration:**
 > "Every founder knows this moment: too many tasks, too little time, and no idea what actually matters today. I'm Alex — I run Atelier Nord, a pre-launch clothing brand — and my to-do list is a mess."
@@ -26,7 +26,7 @@
 **On screen:** Sign-in screen → **Register** (type a fictional email + password quickly, or cut to already-signed-in) → click **"Load Atelier Nord demo"** in the sidebar → workspace loads → lands on Command Center.
 
 **Narration:**
-> "NextStep is a founder operating system with AI assistants that *propose* — and a human who *decides*. Everything I create stays private to my account. Let me show you a real workspace — one click seeds a fictional business: goals, twelve interconnected tasks, research notes, and pending AI proposals."
+> "NextStep is a founder operating system with AI assistants that *propose* — and a human who *decides*. Everything I create stays private to my account. Let me show you a real workspace — one click seeds a fictional business: goals, tasks, research notes, and pending AI proposals."
 
 **Clicks:** Register/sign in → sidebar → **Load Atelier Nord demo**.
 
@@ -34,7 +34,7 @@
 
 ### 0:38 – 0:58 · Command Center
 
-**On screen:** Command Center — greeting, business overview (stage, 120 min available, 5 goals, 2/12 tasks done), Today's priorities from the approved plan, "pending AI recommendations", Recent activity feed.
+**On screen:** Command Center — greeting, business overview (stage, 120 min available, 2 goals, 1/3 tasks done), Today's priorities from the approved plan, "pending AI recommendations", Recent activity feed.
 
 **Narration:**
 > "This is my command center. I can see my stage, my time budget — 120 minutes today — my goals, and what's already done. Today's priorities come from my last approved plan. And down here: AI proposals waiting for my decision. Nothing happens without me."
@@ -45,10 +45,10 @@
 
 ### 0:58 – 1:16 · Tasks & Goals (compressed)
 
-**On screen:** Click **Tasks & Goals** — scroll the task list showing mixed statuses (completed / in progress / todo / blocked), deadlines, dependencies. Optionally toggle **This task is delayed** on one task (sets up the replan beat).
+**On screen:** Click **Tasks & Goals** — scroll the task list showing mixed statuses (completed / in progress / todo), deadlines, dependencies. Optionally toggle **This task is delayed** on one task (sets up the replan beat).
 
 **Narration:**
-> "My tasks carry deadlines, estimates, importance, and dependencies — supplier research blocks inventory costing, which blocks the launch checklist. When something slips, I flag it — that context is what the AI plans against."
+> "My tasks carry deadlines, estimates, importance, and dependencies — the announcement draft is blocked until supplier quotes land. When something slips, I flag it — that context is what the AI plans against."
 
 **Clicks:** Sidebar → **Tasks & Goals**, scroll once, toggle delayed on one task → sidebar → **AI Assistants**.
 
@@ -63,7 +63,7 @@
 
 **Click:** **Generate plan** → wait → success toast appears.
 
-**Fallback (§F):** If no AI provider is configured, skip generation and say: *"I already have a proposed plan seeded — let's review it."* Continue to Workflows → Plan Review of the seeded proposed plan.
+**Fallback (§F):** If no AI provider is configured, skip generation and say: *"Live generation needs the AI provider — but I already have an approved plan and a pending assistant proposal seeded. Let's review those instead."* Continue to Workflows → approve/execute the seeded workflow proposal (the checkpoint beat is identical).
 
 ---
 
@@ -93,12 +93,12 @@
 
 ### 2:33 – 2:45 · Proof it compounds
 
-**On screen:** Quick cuts: **Workflows** — the EXECUTED research synthesis and writing draft (show "executed" status + result summary); **Knowledge Base** — the research doc the approved workflow created; **Progress & Time Saved** — the computed time-saved figure with its methodology note.
+**On screen:** Quick cuts: **Workflows** — the pending writing-draft proposal: click **Approve**, then **Execute** (no AI call needed — the draft was pre-generated); open the resulting draft briefly; **Knowledge Base** — the two seeded research/decision docs; **Progress & Time Saved** — the computed time-saved figure with its methodology note.
 
 **Narration:**
-> "The same approve-then-execute pattern runs my research, market-research, and writing assistants — that knowledge-base doc and that draft only exist because I approved them. Market reports even verify every quote against the actual search source. And NextStep measures the time it saves me — honestly, from sessions I actually log."
+> "The same approve-then-execute pattern runs my research, market-research, and writing assistants — watch: I approve this proposal and the draft is created instantly, no AI call needed. Market reports verify every quote against the actual search source. And NextStep measures the time it saves me — honestly, from sessions I actually log."
 
-**Clicks:** Workflows (hover executed items) → Knowledge Base (open research doc briefly) → Progress.
+**Clicks:** Workflows → approve → execute the pending proposal → Drafts (open the new draft) → Knowledge Base → Progress.
 
 ---
 
@@ -119,7 +119,7 @@
 - [ ] A test account already registered (registering on camera is fine but adds ~10s — decide during rehearsal).
 - [ ] Demo already seeded (idempotent — the seed button is safe).
 - [ ] Browser: hide bookmarks bar, 110–125% zoom, notifications off. **Never show real credentials.**
-- [ ] **If live generation fails during recording:** use the seeded proposed plan for the review/edit/approve beats and narrate: *"This proposal was generated earlier by the same pipeline — here's what review looks like."* The checkpoint and edit beats are identical.
-- [ ] **If approving the plan:** it supersedes the seeded approved plan — that's correct behavior; the narration already covers it.
+- [ ] **If live generation fails during recording:** use the seeded approved plan for priorities/replan context and the pending workflow proposal for the review/approve/execute beats — narrate: *"This proposal was generated earlier by the same pipeline — here's what review looks like."* The checkpoint beat is identical.
+- [ ] **If approving the generated plan:** it supersedes the seeded approved plan — that's correct behavior; the narration already covers it.
 - [ ] Optional beat if time allows: in Tasks & Goals mark a task delayed → AI Assistants → **Replan from progress** (needs provider) — shows adaptive planning. Cut this first if running long.
 - [ ] Keep total ≤ 2:55. If long, cut the Tasks & Goals scroll beat first, then tighten narration — never cut the approve moment.

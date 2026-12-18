@@ -1,5 +1,6 @@
 """Private Telegram commands, founder settings and scheduled notifications."""
 from datetime import datetime, timezone
+from html import escape as html_escape
 import logging
 import re
 import secrets
@@ -18,9 +19,18 @@ from .database import db_session
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/founders/{founder_id}/telegram")
 hooks = APIRouter(prefix="/api/telegram")
-HELP = ("/start CODE - connect from Founder Setup\n/today - priorities\n"
-        "/tasks - pending tasks and deadlines\n/plan - approved plan\n"
-        "/done ID - complete task\n/blocked ID - flag blocker\n/unlink - disconnect\n/help - commands")
+HELP = (
+    "<b>NextStep</b> — your founder command center\n\n"
+    "Here's what I can do:\n\n"
+    "📋 /today — today's top priorities\n"
+    "📂 /tasks — all pending tasks (add a page number, e.g. /tasks 2)\n"
+    "🗺 /plan — your approved daily plan\n"
+    "✅ /done ID — mark a task complete (e.g. /done 12)\n"
+    "🚧 /blocked ID — flag a task as blocked\n"
+    "🔗 /unlink — disconnect this chat\n"
+    "❓ /help — show this menu\n\n"
+    "Find task IDs with /tasks or in the NextStep app."
+)
 CLOCK = r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
 
 
@@ -105,6 +115,7 @@ def send(cfg, chat, text):
     try:
         request = httpx.Request("POST", f"https://api.telegram.org/bot{cfg.telegram_bot_token}/sendMessage",
                                 json={"chat_id": chat, "text": text[:2000],
+                                      "parse_mode": "HTML",
                                       "link_preview_options": {"is_disabled": True}},
                                 extensions={"timeout": httpx.Timeout(6).as_dict()})
         with httpx.HTTPTransport() as transport:
@@ -119,27 +130,33 @@ def send(cfg, chat, text):
         return "failed"
 
 
+def esc(text) -> str:
+    return html_escape(str(text), quote=False)
+
+
 def summary(db, fid, command, page=1):
     plan = repo.get_latest_plan_by_status(db, fid, "approved")
     if command == "/plan" and not plan:
-        return "No approved plan."
+        return ("🗺 <b>No approved plan yet</b>\n\n"
+                "Generate a plan in NextStep and approve it — then /plan shows your "
+                "daily priorities here.")
     tasks = {t.id: t for t in repo.list_tasks(db, fid) if t.status != "completed"}
     ordered = [tasks[i.task_id] for i in plan.items if not i.is_deferred and i.task_id in tasks] if plan else []
     if command == "/plan":
-        heading = "Approved plan: " + plan.summary[:600]
+        heading = "🗺 <b>Approved plan</b>\n" + esc(plan.summary[:600])
     else:
         pending = sorted(tasks.values(), key=lambda t: (t.deadline or "9999", -["low","medium","high","critical"].index(t.importance)))
         if command == "/tasks":
-            heading, ordered = "Pending tasks", pending
+            heading, ordered = "📋 <b>Pending tasks</b>", pending
         else:
-            heading = "Today's priorities"
+            heading = "🎯 <b>Today's priorities</b>"
             ordered = (ordered or pending)[:5]
     start = (page - 1) * 7
-    lines = [f"#{t.id} {t.title[:85]} ({t.status}{', delayed' if t.is_delayed else ''}, due {t.deadline or 'not set'})"
+    lines = [f"#{t.id} {esc(t.title[:85])} ({t.status}{', delayed' if t.is_delayed else ''}, due {t.deadline or 'not set'})"
              for t in ordered[start:start + 7]]
     if len(ordered) > start + 7:
         lines.append(f"More: /tasks {page + 1}" if command == "/tasks" else "See remaining tasks in NextStep.")
-    return heading + "\n" + ("\n".join(lines) or "No pending tasks.")
+    return heading + "\n" + ("\n".join(lines) or "✨ No pending tasks — you're all caught up.")
 
 
 def command_reply(db, chat, text):
@@ -158,25 +175,28 @@ def command_reply(db, chat, text):
         row = db.execute("SELECT founder_id FROM telegram_tokens WHERE token_hash=? AND expires_at>?",
                          (digest(arg), time.time())).fetchone()
         if not row:
-            return "Generate a fresh code in Founder Setup and send /start CODE."
+            return ("🔗 That code is invalid or expired.\n\n"
+                    "Open NextStep → Founder Setup → Connect Telegram for a fresh code.")
         db.execute("DELETE FROM telegram_tokens WHERE founder_id=?", (row[0],))
         db.execute("INSERT INTO telegram_links(founder_id,chat_id) VALUES (?,?)", (row[0], chat))
-        return "Connected to " + repo.get_founder(db, row[0]).business_name + ". Use /help."
+        return ("✅ <b>Connected</b> to " + esc(repo.get_founder(db, row[0]).business_name) +
+                ".\n\nSend /help to see what I can do.")
     if not link:
-        return "Connect a workspace from NextStep Founder Setup first."
+        return ("🔗 Connect a workspace in NextStep Founder Setup first, "
+                "then send your code here as /start CODE.")
     fid = link[0]
     if cmd == "/unlink":
         db.execute("DELETE FROM telegram_links WHERE chat_id=?", (chat,))
-        return "Disconnected."
+        return "👋 Disconnected. Send /start CODE anytime to reconnect."
     if cmd in ("/today", "/tasks", "/plan"):
         if cmd == "/tasks" and len(parts) > 1:
             if not re.fullmatch(r"[1-9][0-9]{0,5}", arg):
-                return "Usage: /tasks or /tasks PAGE"
+                return "Usage: /tasks or /tasks PAGE (e.g. /tasks 2)"
             return summary(db, fid, cmd, int(arg))
         return summary(db, fid, cmd)
     if cmd in ("/done", "/blocked"):
         if not re.fullmatch(r"[1-9][0-9]{0,17}", arg):
-            return f"Usage: {cmd} TASK_ID"
+            return f"Usage: {cmd} TASK_ID — find IDs with /tasks."
         state = "completed" if cmd == "/done" else "blocked"
         changed = db.execute(
             """UPDATE tasks SET status=?, updated_at=?,
@@ -184,7 +204,10 @@ def command_reply(db, chat, text):
                WHERE id=? AND founder_id=?""",
             (state, repo.utc_now_iso(), state, int(arg), fid),
         ).rowcount
-        return f"Task #{arg} marked {state}." if changed else "Task not found."
+        if not changed:
+            return "Task not found — check the ID with /tasks."
+        return (f"✅ Task #{arg} marked as completed." if cmd == "/done"
+                else f"🚧 Task #{arg} marked as blocked.")
     return HELP
 
 

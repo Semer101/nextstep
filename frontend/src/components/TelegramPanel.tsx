@@ -49,15 +49,23 @@ export function TelegramPanel({ founder }: { founder: Founder | null }) {
       {status && <p>{prefs ? "Connected" : "Disconnected"}{!status.enabled && " - Telegram is not configured on this server."}</p>}
       <details className="text-sm text-graphite">
         <summary className="cursor-pointer font-medium">How to connect</summary>
-        <p className="mt-2">Generate a code and send the entire command in a private chat with
+        <p className="mt-2">Click "Open Telegram" below — it opens your NextStep bot and connects this
+          workspace automatically. You can also send the code manually in a private chat with
           {status?.username ? <a className="underline" href={`https://t.me/${status.username}`} target="_blank" rel="noreferrer"> @{status.username}</a> : " the bot identified by your administrator"}.
-          Refresh status here, then send /help in Telegram. Disconnect before switching the chat to another workspace.</p>
+          Refresh status here after connecting. Disconnect before switching the chat to another workspace.</p>
       </details>
       {status?.enabled && !prefs && !link && <Button disabled={busy} onClick={() => run(async () => {
         setLink(await api.linkTelegram(founder.id));
       })}>Connect Telegram</Button>}
-      {link && <div className="space-y-2 rounded-input bg-taupe p-4 text-sm">
-        <p>Send only to your NextStep bot. This single-use code expires in five minutes.</p>
+      {link && <div className="space-y-3 rounded-input bg-taupe p-4 text-sm">
+        <p>This single-use code expires in five minutes.</p>
+        {status?.username &&
+          <a className="inline-block rounded-input bg-olive px-4 py-2 font-medium text-eggshell hover:bg-olive-deep"
+            href={`https://t.me/${status.username}?start=${encodeURIComponent(link.code)}`}
+            target="_blank" rel="noreferrer">
+            Open Telegram to connect
+          </a>}
+        <p className="text-graphite">Or send this command manually to @{status?.username ?? "your bot"}:</p>
         <code className="block select-all break-all">/start {link.code}</code>
       </div>}
       {prefs && <div className="space-y-3">

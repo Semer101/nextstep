@@ -21,8 +21,9 @@ Do not copy over an existing private environment file or display codes on a reco
    in Tasks & Goals. Load Atelier Nord Demo and switch between profiles to show separate tasks.
    In a private browser window register a second account. It should have no profiles.
 3. Return to Atelier Nord. Review today's approved tasks in Command Center. Mark one
-   complete and another blocked. In Workflows inspect the fictional proposed plan before
-   approving or rejecting. Generating a new plan requires working AI.
+   complete and another blocked. In Workflows inspect the pending writing-draft proposal,
+   approve and execute it — the draft appears in Drafts. Generating a new plan requires
+   working AI; the seeded approved plan needs none.
 4. If Telegram is connected, show /today, /tasks and /plan in a private chat.
    Use /done ID and /blocked ID with actual demo IDs and refresh the web page.
    Without a webhook, show Founder Setup and explain that the chat is disconnected.
@@ -30,7 +31,8 @@ Do not copy over an existing private environment file or display codes on a reco
    the fictional note "Three testers asked for a size guide. None has paid a deposit."
    With AI available, propose a synthesis. Inspect it in Workflows, approve, execute,
    then search Knowledge Base for "Preorder risk". With AI offline, show the error and
-   the existing executed sample synthesis and its saved document. Label these as seeded.
+   fall back to the seeded pending workflow proposal — approving and executing it
+   creates a real draft with no model call. Label seeded data as fictional.
 6. In Live market research try "Local courier", "Retailers", "Addis Ababa", "Logistics",
    "What delivery alternatives exist?". With no search key, demonstrate the unavailable
    message and return to supplied notes. The search key and AI are both required for a new

@@ -29,11 +29,10 @@ The endpoint returns `409` when there is no approved base plan, a proposal is al
 
 ## Demo scenario
 
-1. Load Atelier Nord using **Load Atelier Nord demo**.
-2. In Workflows, reject the seeded pending plan so there is no proposal awaiting review. The approved base plan remains available.
-3. In Tasks & Goals, mark **Research potential suppliers** in progress or completed, mark **Compare supplier pricing** delayed, and move one task deadline to a real test date.
-4. In AI Assistants, set available minutes to `60` and choose **Replan from progress**.
-5. In Workflows, inspect the recorded changes and the AI assumptions separately. Confirm that completed work is retained, blocked tasks are deferred, and the approved plan is still active.
-6. Approve the revision and inspect Plan History to see the previous plan become superseded.
+1. Load Atelier Nord using **Load Atelier Nord demo** — the seeded plan is already approved, so it works as the replan base.
+2. In Tasks & Goals, mark **Collect quotes from three suppliers** completed, mark **Draft launch announcement** delayed, and move one task deadline to a real test date.
+3. In AI Assistants, set available minutes to `60` and choose **Replan from progress**.
+4. In Workflows, inspect the recorded changes and the AI assumptions separately. Confirm that completed work is retained, blocked tasks are deferred, and the approved plan is still active.
+5. Approve the revision and inspect Plan History to see the previous plan become superseded.
 
 Live generation needs the configured AI provider. The API tests use deterministic mock output and do not require a model server.

@@ -232,3 +232,12 @@
 
 - `NEXTSTEP_SEARCH_PROVIDER=serper` + `SERPER_API_KEY` added as a third market-research backend (~2,500 free credits on signup at serper.dev) — alternative for deployments where tavily.com is unreachable. Same screening pipeline and quote verification; Serper `link`/`snippet` fields normalized to the shared source format.
 - 3 new Serper tests; backend suite now 128 tests.
+
+---
+
+## Simplified Demo Data & Telegram Polish
+
+- **Demo seed reduced** to a compact workspace: 3 tasks (completed / in-progress / todo), 2 goals, 2 knowledge docs, **1 approved plan** (so Command Center priorities, Telegram `/plan`, and adaptive replan work immediately), 1 pending writing-draft workflow proposal (approve → execute creates a real draft with no model call), and 2 measured planning sessions.
+- **Telegram bot messages redesigned**: HTML formatting (`parse_mode: HTML`) with bold headers, emoji section markers, and a `/help` menu explaining what each command does; dynamic content is HTML-escaped.
+- **Telegram linking streamlined**: Founder Setup now shows an "Open Telegram to connect" deep link (`t.me/<bot>?start=CODE`) that auto-sends the single-use code — no manual typing required; manual `/start CODE` remains as fallback.
+- Docs updated: `DEMO_DATA.md` (rewritten), `TELEGRAM.md`, `README.md`, `JUDGE_SETUP_GUIDE.md`, `DEMO_CHECKLIST.md`, `ADAPTIVE_PLANNING.md`, `DEMO_VIDEO_SCRIPT.md`, `DEVPOST_PROJECT_DESCRIPTION.md`.

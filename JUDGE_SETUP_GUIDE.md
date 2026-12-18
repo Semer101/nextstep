@@ -14,7 +14,7 @@ If the Render deployment is live (check the repo README / Devpost for the `*.onr
 3. Click **Load Atelier Nord demo** in the left sidebar — a private fictional workspace appears for your account (idempotent; safe to click again).
 4. Explore: **Command Center → Tasks & Goals → AI Assistants → Workflows → Knowledge Base → Progress → Founder Setup**.
 
-**AI features on the hosted URL** use Groq's free tier — the deployer sets `OPENAI_API_KEY` to a free Groq key (console.groq.com, no credit card). If generation returns an error, everything else still works — you can review the seeded proposed plan and proposals in **Workflows** and approve/reject/execute them without any AI call.
+**AI features on the hosted URL** use Groq's free tier — the deployer sets `OPENAI_API_KEY` to a free Groq key (console.groq.com, no credit card). If generation returns an error, everything else still works — you can review the seeded approved plan and the pending workflow proposal in **Workflows** and approve/reject/execute them without any AI call.
 
 > Note: Render free tier sleeps when idle and resets its database on redeploy — if your account or demo workspace is gone, register again and click **Load Atelier Nord demo**.
 
@@ -74,24 +74,24 @@ Idempotent — never duplicates. Each account gets its own private demo copy. Re
 
 The entire product works except live AI generation:
 
-- The seeded demo already contains a **proposed plan**, an **executed research synthesis**, an **executed writing draft**, and a **pending workflow proposal** — you can review, edit, approve, reject, and execute all of them with zero model calls.
+- The seeded demo already contains an **approved plan** (so priorities, `/plan`, and replan work immediately), a **pending writing-draft workflow proposal**, and **2 measured planning sessions** — you can approve and execute the proposal, and generate/edit/approve new plans, all with zero model calls for the seeded parts.
 - AI endpoints return `503` with instructions if no provider is reachable — by design, NextStep never fakes AI output.
 
 ## Suggested 10-minute judge tour
 
 1. Register → Load Atelier Nord demo → **Command Center** (overview, today's priorities, pending approvals).
-2. **Tasks & Goals** — 12 interconnected tasks, filters, dependencies, delay flags.
+2. **Tasks & Goals** — 3 tasks across completed / in-progress / todo, filters, dependencies, delay flags.
 3. **AI Assistants → Planning** — either generate a plan live (needs Ollama/API key) or **Replan from progress** after marking a task complete/delayed (needs provider too). Skip to Workflows if offline.
-4. **Workflows → Plan Review** — reorder/adjust the proposed plan, read assumptions & blockers, **Approve Plan** (the human checkpoint — prior approved plan becomes `superseded`).
-5. **Workflows** — pending proposals: approve → execute; inspect EXECUTED research/writing items and the KB doc + draft they produced.
-6. **AI Assistants → Research → Supplied material** — synthesize founder notes (provider needed), or inspect the seeded executed synthesis.
+4. **Workflows → Plan Review** — generate or replan to get a proposed plan, reorder/adjust it, read assumptions & blockers, **Approve Plan** (the human checkpoint — the seeded approved plan becomes `superseded`).
+5. **Workflows** — the pending writing-draft proposal: approve → execute; the draft appears in Drafts.
+6. **AI Assistants → Research → Supplied material** — synthesize founder notes (provider needed).
 7. **Founder Setup** — Telegram panel shows "unavailable" without credentials (by design); profile editing and timezone fields are visible.
 8. **Knowledge Base / Progress & Time Saved** — docs, drafts, measured sessions, honest methodology note.
 
 ## Running the tests (optional)
 
 ```powershell
-backend\.venv\Scripts\pytest.exe backend\tests -v   # 121 tests, no Ollama needed (mocked providers)
+backend\.venv\Scripts\pytest.exe backend\tests -v   # 128 tests, no Ollama needed (mocked providers)
 cd frontend; npm test                                # 16 vitest tests
 cd frontend; npm run build                           # production build check
 cd frontend; npm run test:e2e                        # Playwright E2E (needs backend on :8000 + separate DB env var — see TESTING.md)

@@ -46,6 +46,6 @@ def test_demo_seed_creates_clothing_founder_and_tasks(client):
     tasks_resp = client.get(f"/api/founders/{founder['id']}/tasks")
     assert tasks_resp.status_code == 200
     tasks = tasks_resp.json()
-    assert len(tasks) == 12
+    assert len(tasks) == 3
     statuses = {t["status"] for t in tasks}
-    assert {"completed", "in_progress", "todo", "blocked"} <= statuses
+    assert {"completed", "in_progress", "todo"} <= statuses
